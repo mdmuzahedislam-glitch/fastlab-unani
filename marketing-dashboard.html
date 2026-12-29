@@ -397,164 +397,181 @@
                     noticeUl.innerHTML = '<li>কোনো নোটিশ নেই</li>';
                 }
             });
+            
+        partiesRef = database.ref('marketing_parties');
+partiesRef.on('value', (snapshot) => {
+    const tbody = document.getElementById('party-list-body');
+    tbody.innerHTML = '';
+    let count = 0;
 
-            partiesRef = database.ref('marketing_parties');
-            partiesRef.on('value', (snapshot) => {
-                const tbody = document.getElementById('party-list-body');
-                tbody.innerHTML = '';
-                let count = 0;
+    let grandTotalDeposit = 0;
+    let grandTotalPurchase = 0;
+    let grandTotalDue = 0;
+    let grandTotalAdvance = 0;
 
-                let grandTotalDeposit = 0;
-                let grandTotalPurchase = 0;
-                let grandTotalDue = 0;
-                let grandTotalAdvance = 0;
+    if (snapshot.exists()) {
+        snapshot.forEach(childSnap => {
+            const partyKey = childSnap.key;
+            const data = childSnap.val() || {};
 
-                if (snapshot.exists()) {
-                    snapshot.forEach(childSnap => {
-                        const partyKey = childSnap.key;
-                        const data = childSnap.val() || {};
+            if (!data.assignedOfficer || String(data.assignedOfficer).trim() === String(loggedInUserId).trim()) {
+                count++;
 
-                        if (!data.assignedOfficer || String(data.assignedOfficer).trim() === String(loggedInUserId).trim()) {
-                            count++;
+                const rawDeposit = (data.openingDeposit !== undefined && data.openingDeposit !== '')
+                    ? data.openingDeposit
+                    : data.initDeposit;
+                const rawPurchase = (data.openingPurchase !== undefined && data.openingPurchase !== '')
+                    ? data.openingPurchase
+                    : data.initPurchase;
+                const rawOpening = (data.openingBalance !== undefined && data.openingBalance !== '')
+                    ? data.openingBalance
+                    : data.initDue;
 
-                            let totalDeposit = parseFloat(data.openingDeposit || 0);
-                            let totalPurchase = parseFloat(data.openingPurchase || 0);
-                            let balance = parseFloat(data.openingBalance || 0);
-                            let balanceType = data.openingBalanceType || 'Dr';
+                let totalDeposit = parseFloat(rawDeposit) || 0;
+                let totalPurchase = parseFloat(rawPurchase) || 0;
+                const openingNum = parseFloat(rawOpening) || 0;
 
-                            if (data.transactions) {
-                                Object.values(data.transactions).forEach(tx => {
-                                    const dep = parseFloat(tx.deposit || 0);
-                                    const pur = parseFloat(tx.sale || 0);
-                                    totalDeposit += dep;
-                                    totalPurchase += pur;
+                let balance = Math.abs(openingNum);
+                let balanceType = data.openingBalanceType || (openingNum < 0 ? 'Cr' : 'Dr');
 
-                                    if (balanceType === 'Dr') {
-                                        balance = balance + pur - dep;
-                                        if (balance < 0) {
-                                            balance = Math.abs(balance);
-                                            balanceType = 'Cr';
-                                        }
-                                    } else {
-                                        balance = balance + dep - pur;
-                                        if (balance < 0) {
-                                            balance = Math.abs(balance);
-                                            balanceType = 'Dr';
-                                        }
-                                    }
-                                });
+                if (data.transactions) {
+                    Object.values(data.transactions).forEach(tx => {
+                        const dep = parseFloat(tx.deposit) || 0;
+                        const pur = parseFloat(tx.sale) || 0;
+                        totalDeposit += dep;
+                        totalPurchase += pur;
+
+                        if (balanceType === 'Dr') {
+                            balance = balance + pur - dep;
+                            if (balance < 0) {
+                                balance = Math.abs(balance);
+                                balanceType = 'Cr';
                             }
-
-                            const dueAmount = (balanceType === 'Dr') ? balance : 0;
-                            const advanceAmount = (balanceType === 'Cr') ? balance : 0;
-
-                            grandTotalDeposit += totalDeposit;
-                            grandTotalPurchase += totalPurchase;
-                            grandTotalDue += dueAmount;
-                            grandTotalAdvance += advanceAmount;
-
-                            tbody.innerHTML += `
-                                <tr class="hover:bg-gray-50">
-                                    <td class="p-3 border">${data.serial || count}</td>
-                                    <td class="p-3 border font-medium">${data.name || '-'}</td>
-                                    <td class="p-3 border">${data.phone || '-'}</td>
-                                    <td class="p-3 border text-emerald-600 font-semibold">৳ ${totalDeposit.toLocaleString('en-IN')}</td>
-                                    <td class="p-3 border text-blue-600 font-semibold">৳ ${totalPurchase.toLocaleString('en-IN')}</td>
-                                    <td class="p-3 border text-red-600 font-semibold">${dueAmount > 0 ? '৳ ' + dueAmount.toLocaleString('en-IN') : '৳ 0'}</td>
-                                    <td class="p-3 border text-green-600 font-semibold">${advanceAmount > 0 ? '৳ ' + advanceAmount.toLocaleString('en-IN') : '৳ 0'}</td>
-                                    <td class="p-3 border text-center">
-                                        <button onclick="viewPartyStatement('${partyKey}', '${(data.name || '').replace(/'/g, "\\'")}', '${(data.phone || '').replace(/'/g, "\\'")}')" class="bg-blue-600 text-white px-2.5 py-1 rounded text-xs hover:bg-blue-700 shadow flex items-center justify-center gap-1 mx-auto">
-                                            <i class="fa-solid fa-eye"></i> স্টেটমেন্ট
-                                        </button>
-                                    </td>
-                                </tr>`;
+                        } else {
+                            balance = balance + dep - pur;
+                            if (balance < 0) {
+                                balance = Math.abs(balance);
+                                balanceType = 'Dr';
+                            }
                         }
                     });
+                }
 
-                    if (count > 0) {
-                        tbody.innerHTML += `
-                            <tr class="bg-green-50 font-bold text-xs">
-                                <td colspan="3" class="p-3 border text-right">সর্বমোট:</td>
-                                <td class="p-3 border text-emerald-700">৳ ${grandTotalDeposit.toLocaleString('en-IN')}</td>
-                                <td class="p-3 border text-blue-700">৳ ${grandTotalPurchase.toLocaleString('en-IN')}</td>
-                                <td class="p-3 border text-red-700">৳ ${grandTotalDue.toLocaleString('en-IN')}</td>
-                                <td class="p-3 border text-green-700">৳ ${grandTotalAdvance.toLocaleString('en-IN')}</td>
-                                <td class="p-3 border text-center">-</td>
-                            </tr>`;
+                const dueAmount = (balanceType === 'Dr') ? balance : 0;
+                const advanceAmount = (balanceType === 'Cr') ? balance : 0;
+
+                grandTotalDeposit += totalDeposit;
+                grandTotalPurchase += totalPurchase;
+                grandTotalDue += dueAmount;
+                grandTotalAdvance += advanceAmount;
+
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-3 border">${data.serial || count}</td>
+                        <td class="p-3 border font-medium">${data.name || '-'}</td>
+                        <td class="p-3 border">${data.phone || '-'}</td>
+                        <td class="p-3 border text-emerald-600 font-semibold">৳ ${totalDeposit.toLocaleString('en-IN')}</td>
+                        <td class="p-3 border text-blue-600 font-semibold">৳ ${totalPurchase.toLocaleString('en-IN')}</td>
+                        <td class="p-3 border text-red-600 font-semibold">${dueAmount > 0 ? '৳ ' + dueAmount.toLocaleString('en-IN') : '৳ 0'}</td>
+                        <td class="p-3 border text-green-600 font-semibold">${advanceAmount > 0 ? '৳ ' + advanceAmount.toLocaleString('en-IN') : '৳ 0'}</td>
+                        <td class="p-3 border text-center">
+                            <button onclick="viewPartyStatement('${partyKey}', '${(data.name || '').replace(/'/g, "\\'")}', '${(data.phone || '').replace(/'/g, "\\'")}')" class="bg-blue-600 text-white px-2.5 py-1 rounded text-xs hover:bg-blue-700 shadow flex items-center justify-center gap-1 mx-auto">
+                                <i class="fa-solid fa-eye"></i> স্টেটমেন্ট
+                            </button>
+                        </td>
+                    </tr>`;
+            }
+        });
+
+        if (count > 0) {
+            tbody.innerHTML += `
+                <tr class="bg-green-50 font-bold text-xs">
+                    <td colspan="3" class="p-3 border text-right">সর্বমোট:</td>
+                    <td class="p-3 border text-emerald-700">৳ ${grandTotalDeposit.toLocaleString('en-IN')}</td>
+                    <td class="p-3 border text-blue-700">৳ ${grandTotalPurchase.toLocaleString('en-IN')}</td>
+                    <td class="p-3 border text-red-700">৳ ${grandTotalDue.toLocaleString('en-IN')}</td>
+                    <td class="p-3 border text-green-700">৳ ${grandTotalAdvance.toLocaleString('en-IN')}</td>
+                    <td class="p-3 border text-center">-</td>
+                </tr>`;
+        }
+    }
+
+    if (count === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="p-3 text-center text-gray-500">আপনার আন্ডারে কোনো ডিলার বা পার্টি পাওয়া যায়নি</td></tr>';
+    }
+});
+            
+        function viewPartyStatement(partyKey, partyName, partyPhone) {
+    const panel = document.getElementById('statement-panel');
+    const titleEl = document.getElementById('statement-party-title');
+    const tbody = document.getElementById('statement-tbody');
+
+    titleEl.innerText = `পার্টি: ${partyName} (${partyPhone || 'নম্বর নেই'})`;
+    panel.classList.remove('hidden');
+    panel.scrollIntoView({ behavior: 'smooth' });
+
+    database.ref(`marketing_parties/${partyKey}`).once('value', snapshot => {
+        const data = snapshot.val();
+        tbody.innerHTML = '';
+        if (!data) return;
+
+        const rawOpening = (data.openingBalance !== undefined && data.openingBalance !== '')
+            ? data.openingBalance
+            : data.initDue;
+        const openingNum = parseFloat(rawOpening) || 0;
+
+        let runningBalance = Math.abs(openingNum);
+        let balanceType = data.openingBalanceType || (openingNum < 0 ? 'Cr' : 'Dr');
+
+        tbody.innerHTML += `
+            <tr>
+                <td class="p-2.5 border">-</td>
+                <td class="p-2.5 border font-medium">পূর্বের বকেয়া / প্রারম্ভিক ব্যালেন্স</td>
+                <td class="p-2.5 border">৳ 0</td>
+                <td class="p-2.5 border">৳ 0</td>
+                <td class="p-2.5 border text-center font-semibold">${balanceType}</td>
+                <td class="p-2.5 border font-semibold">৳ ${runningBalance.toLocaleString('en-IN')}</td>
+                <td class="p-2.5 border text-center">-</td>
+            </tr>`;
+
+        if (data.transactions) {
+            Object.values(data.transactions).forEach(txn => {
+                const dep = parseFloat(txn.deposit) || 0;
+                const pur = parseFloat(txn.sale) || 0;
+
+                if (balanceType === 'Dr') {
+                    runningBalance = runningBalance + pur - dep;
+                    if (runningBalance < 0) {
+                        runningBalance = Math.abs(runningBalance);
+                        balanceType = 'Cr';
+                    }
+                } else {
+                    runningBalance = runningBalance + dep - pur;
+                    if (runningBalance < 0) {
+                        runningBalance = Math.abs(runningBalance);
+                        balanceType = 'Dr';
                     }
                 }
 
-                if (count === 0) {
-                    tbody.innerHTML = '<tr><td colspan="8" class="p-3 text-center text-gray-500">আপনার আন্ডারে কোনো ডিলার বা পার্টি পাওয়া যায়নি</td></tr>';
-                }
-            });
-        }
-
-        function viewPartyStatement(partyKey, partyName, partyPhone) {
-            const panel = document.getElementById('statement-panel');
-            const titleEl = document.getElementById('statement-party-title');
-            const tbody = document.getElementById('statement-tbody');
-
-            titleEl.innerText = `পার্টি: ${partyName} (${partyPhone || 'নম্বর নেই'})`;
-            panel.classList.remove('hidden');
-            panel.scrollIntoView({ behavior: 'smooth' });
-
-            database.ref(`marketing_parties/${partyKey}`).once('value', snapshot => {
-                const data = snapshot.val();
-                tbody.innerHTML = '';
-                if (!data) return;
-
-                let runningBalance = parseFloat(data.openingBalance || 0);
-                let balanceType = data.openingBalanceType || 'Dr';
+                let desc = txn.description || 'লেনদেন';
+                if (dep > 0) desc = `জমা ক্যাশ (${txn.description || ''})`;
+                if (pur > 0) desc = `পণ্য বিক্রয় (${txn.description || ''})`;
 
                 tbody.innerHTML += `
-                    <tr>
-                        <td class="p-2.5 border">-</td>
-                        <td class="p-2.5 border font-medium">পূর্বের বকেয়া / প্রারম্ভিক ব্যালেন্স</td>
-                        <td class="p-2.5 border">৳ 0</td>
-                        <td class="p-2.5 border">৳ 0</td>
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-2.5 border">${txn.date || '-'}</td>
+                        <td class="p-2.5 border">${desc}</td>
+                        <td class="p-2.5 border text-emerald-600">৳ ${dep.toLocaleString('en-IN')}</td>
+                        <td class="p-2.5 border text-blue-600">৳ ${pur.toLocaleString('en-IN')}</td>
                         <td class="p-2.5 border text-center font-semibold">${balanceType}</td>
                         <td class="p-2.5 border font-semibold">৳ ${runningBalance.toLocaleString('en-IN')}</td>
                         <td class="p-2.5 border text-center">-</td>
                     </tr>`;
-
-                if (data.transactions) {
-                    Object.values(data.transactions).forEach(txn => {
-                        const dep = parseFloat(txn.deposit || 0);
-                        const pur = parseFloat(txn.sale || 0);
-
-                        if (balanceType === 'Dr') {
-                            runningBalance = runningBalance + pur - dep;
-                            if (runningBalance < 0) {
-                                runningBalance = Math.abs(runningBalance);
-                                balanceType = 'Cr';
-                            }
-                        } else {
-                            runningBalance = runningBalance + dep - pur;
-                            if (runningBalance < 0) {
-                                runningBalance = Math.abs(runningBalance);
-                                balanceType = 'Dr';
-                            }
-                        }
-
-                        let desc = txn.description || 'লেনদেন';
-                        if (dep > 0) desc = `জমা ক্যাশ (${txn.description || ''})`;
-                        if (pur > 0) desc = `পণ্য বিক্রয় (${txn.description || ''})`;
-
-                        tbody.innerHTML += `
-                            <tr class="hover:bg-gray-50">
-                                <td class="p-2.5 border">${txn.date || '-'}</td>
-                                <td class="p-2.5 border">${desc}</td>
-                                <td class="p-2.5 border text-emerald-600">৳ ${dep.toLocaleString('en-IN')}</td>
-                                <td class="p-2.5 border text-blue-600">৳ ${pur.toLocaleString('en-IN')}</td>
-                                <td class="p-2.5 border text-center font-semibold">${balanceType}</td>
-                                <td class="p-2.5 border font-semibold">৳ ${runningBalance.toLocaleString('en-IN')}</td>
-                                <td class="p-2.5 border text-center">-</td>
-                            </tr>`;
-                    });
-                }
             });
         }
+    });
+}
+            
 
         function closeStatementPanel() {
             document.getElementById('statement-panel').classList.add('hidden');
