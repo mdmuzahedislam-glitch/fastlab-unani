@@ -13,7 +13,7 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap');
-        body { font-family: 'solaiman-lipi','Inter', sans-serif; background-color: #f0fdf4; }
+        body { font-family: 'Hind Siliguri', 'solaiman-lipi', 'Inter', sans-serif; background-color: #f0fdf4; }
         .forest-green { background-color: #064e3b; }
         .forest-green-text { color: #064e3b; }
     </style>
@@ -43,9 +43,14 @@
                 <input type="text" id="officer-id" placeholder="ইউজার আইডি (Username)" class="border p-2.5 rounded-lg text-sm">
                 <input type="text" id="officer-pass" placeholder="পাসওয়ার্ড (Password)" class="border p-2.5 rounded-lg text-sm">
             </div>
-            <button onclick="saveMarketingOfficer()" class="forest-green text-white px-5 py-2 rounded font-bold hover:bg-green-900 text-sm shadow">
-                অফিসার সংরক্ষণ করুন
-            </button>
+            <div class="flex gap-2">
+                <button onclick="saveMarketingOfficer()" id="save-officer-btn" class="forest-green text-white px-5 py-2 rounded font-bold hover:bg-green-900 text-sm shadow">
+                    অফিসার সংরক্ষণ করুন
+                </button>
+                <button onclick="resetOfficerForm()" id="cancel-officer-edit-btn" class="hidden bg-gray-500 text-white px-4 py-2 rounded font-bold hover:bg-gray-600 text-sm">
+                    বাতিল
+                </button>
+            </div>
         </section>
 
         <!-- ২. মার্কেটিং অফিসার লিস্ট -->
@@ -118,7 +123,8 @@
                 </button>
             </div>
         </section>
-                <!-- ৪. ডিপো/ডিলার পার্টি লিস্ট ও হিসাব সামারি -->
+
+        <!-- ৪. ডিপো/ডিলার পার্টি লিস্ট ও হিসাব সামারি -->
         <section class="bg-white p-6 rounded-xl shadow-md space-y-4">
             <div class="flex flex-col md:flex-row justify-between items-center gap-4 border-b pb-4">
                 <h2 class="text-base font-bold forest-green-text flex items-center gap-2">
@@ -136,11 +142,11 @@
                         <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
                             <i class="fa-solid fa-search text-xs"></i>
                         </span>
-                        <input type="text" id="party-search" onkeyup="loadMarketingParties()" placeholder="ক্রমিক, নাম বা মোবাইল দিয়ে খুঁজুন..." class="w-full md:w-64 border p-2 pl-9 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-emerald-700">
+                        <input type="text" id="party-search" onkeyup="renderMarketingParties()" placeholder="ক্রমিক, নাম বা মোবাইল দিয়ে খুঁজুন..." class="w-full md:w-64 border p-2 pl-9 rounded-lg text-sm bg-white focus:outline-none focus:ring-1 focus:ring-emerald-700">
                     </div>
                     <div class="flex items-center gap-2">
                         <label class="text-xs font-semibold">অফিসার ফিল্টার:</label>
-                        <select id="filter-officer" onchange="loadMarketingParties()" class="border p-2 rounded-lg text-sm bg-white">
+                        <select id="filter-officer" onchange="renderMarketingParties()" class="border p-2 rounded-lg text-sm bg-white">
                             <option value="ALL">সকল অফিসার</option>
                         </select>
                     </div>
@@ -170,8 +176,8 @@
             <!-- ডিলার টেবিল -->
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse text-sm">
-                  <thead>
-                            <tr class="bg-gray-100">
+                    <thead>
+                        <tr class="bg-gray-100">
                             <th class="p-2.5 border">ক্রমিক</th>
                             <th class="p-2.5 border">অফিসার আইডি</th>
                             <th class="p-2.5 border">নাম ও ঠিকানা</th>
@@ -188,7 +194,8 @@
                 </table>
             </div>
         </section>
-         <!-- ড্রপডাউন ১: জমা এন্ট্রি ফর্ম প্যানেল -->
+
+        <!-- ড্রপডাউন ১: জমা এন্ট্রি ফর্ম প্যানেল -->
         <section id="deposit-entry-panel" class="hidden bg-white p-6 rounded-xl shadow-lg border-t-4 border-emerald-600 transition-all">
             <h2 class="text-base font-bold text-emerald-800 mb-3 flex items-center gap-2">
                 <i class="fa-solid fa-money-bill-transfer"></i> লেনদেন / জমা এন্ট্রি ফর্ম 
@@ -223,14 +230,14 @@
                 </button>
             </div>
         </section>
-                <!-- ৫. স্টেটমেন্ট প্যানেল -->
+
+        <!-- ৫. স্টেটমেন্ট প্যানেল -->
         <section id="statement-panel" class="hidden bg-white p-6 rounded-xl shadow-lg border-t-4 border-blue-700 transition-all space-y-4">
             <div class="flex flex-col md:flex-row justify-between items-center border-b pb-3 gap-2">
                 <h2 class="text-base font-bold text-blue-900 flex items-center gap-2">
                     <i class="fa-solid fa-file-invoice-dollar"></i> পার্টি স্টেটমেন্ট 
                     <span id="statement-party-title" class="text-xs bg-blue-100 text-blue-900 px-2.5 py-0.5 rounded"></span>
                 </h2>
-                <!-- স্টেটমেন্ট প্রিন্ট ও এক্সেল বাটন -->
                 <div class="flex gap-2">
                     <button onclick="printStatement()" class="bg-gray-700 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-gray-800 transition flex items-center gap-1">
                         <i class="fa-solid fa-print"></i> প্রিন্ট
@@ -283,6 +290,7 @@
     <footer class="mt-12 bg-white border-t py-4 text-center text-xs text-gray-500">
         © ২০২৬ - ফাস্টল্যাব ইউনানী | সকল স্বত্ব সংরক্ষিত
     </footer>
+
     <!-- Firebase Script & Logic -->
     <script>
         const firebaseConfig = {
@@ -303,73 +311,99 @@
 
         let allPartiesData = {};
         let currentStatementPartyKey = null;
+        let editingOfficerKey = null;
 
         window.onload = function() {
             loadMarketingOfficers();
             loadMarketingParties();
             loadNoticesAndAdvices();
-            loadOfficerDropdown();
         };
 
-        // ১. মার্কেটিং অফিসার সংরক্ষণ ও এডিট
-        let editingOfficerKey = null;
-        function saveMarketingOfficer() {
-            const name = document.getElementById('officer-name').value;
-            const title = document.getElementById('title').value;
-            const phone = document.getElementById('officer-phone').value;
-            const area = document.getElementById('officer-area').value;
-            const userId = document.getElementById('officer-id').value;
-            const pass = document.getElementById('officer-pass').value;
+        // ১. মার্কেটিং অফিসার সংরক্ষণ, এডিট ও ড্রপডাউন
+        function resetOfficerForm() {
+            editingOfficerKey = null;
+            document.getElementById('officer-name').value = '';
+            document.getElementById('title').value = '';
+            document.getElementById('officer-phone').value = '';
+            document.getElementById('officer-area').value = '';
+            document.getElementById('officer-id').value = '';
+            document.getElementById('officer-pass').value = '';
+            document.getElementById('save-officer-btn').innerText = 'অফিসার সংরক্ষণ করুন';
+            document.getElementById('cancel-officer-edit-btn').classList.add('hidden');
+        }
 
-            if(!name || !userId) {
+        function saveMarketingOfficer() {
+            const name = document.getElementById('officer-name').value.trim();
+            const title = document.getElementById('title').value.trim();
+            const phone = document.getElementById('officer-phone').value.trim();
+            const area = document.getElementById('officer-area').value.trim();
+            const userId = document.getElementById('officer-id').value.trim();
+            const pass = document.getElementById('officer-pass').value.trim();
+
+            if (!name || !userId) {
                 alert("নাম এবং ইউজার আইডি দিন!");
                 return;
             }
-            const officerData = { name, title, phone, area, userId, pass };
-    const req = editingOfficerKey
-        ? db.ref('marketing_officers/' + editingOfficerKey).update(officerData)
-        : db.ref('marketing_officers').push(officerData);
 
-    req.then(() => {
-        alert(editingOfficerKey ? "অফিসারের তথ্য আপডেট হয়েছে!" : "মার্কেটিং অফিসার সফলভাবে সংরক্ষিত হয়েছে!");
-        editingOfficerKey = null;
-        document.getElementById('officer-name').value = '';
-        document.getElementById('title').value = '';
-        document.getElementById('officer-phone').value = '';
-        document.getElementById('officer-area').value = '';
-        document.getElementById('officer-id').value = '';
-        document.getElementById('officer-pass').value = '';
-        loadOfficerDropdown();
-    });
-}
-           
+            const officerData = { name, title, phone, area, userId, pass };
+            const isEditing = Boolean(editingOfficerKey);
+            const req = isEditing
+                ? db.ref('marketing_officers/' + editingOfficerKey).update(officerData)
+                : db.ref('marketing_officers').push(officerData);
+
+            req.then(() => {
+                alert(isEditing ? "অফিসারের তথ্য আপডেট হয়েছে!" : "মার্কেটিং অফিসার সফলভাবে সংরক্ষিত হয়েছে!");
+                resetOfficerForm();
+            });
+        }
 
         function loadMarketingOfficers() {
-            const tbody = document.getElementById('marketing-officer-list');
-            db.ref('marketing_officers').on('value', snapshot => {
-                if(!tbody) return;
-                tbody.innerHTML = '';
-                if(snapshot.exists()) {
+            const officersRef = db.ref('marketing_officers');
+            officersRef.off('value');
+            officersRef.on('value', snapshot => {
+                const tbody = document.getElementById('marketing-officer-list');
+                const selectParty = document.getElementById('party-officer');
+                const selectFilter = document.getElementById('filter-officer');
+                const prevFilterVal = selectFilter ? selectFilter.value : 'ALL';
+
+                if (selectParty) selectParty.innerHTML = '<option value="">-- অফিসার সিলেক্ট করুন --</option>';
+                if (selectFilter) selectFilter.innerHTML = '<option value="ALL">সকল অফিসার</option>';
+
+                if (tbody) tbody.innerHTML = '';
+
+                if (snapshot.exists()) {
                     snapshot.forEach(childSnap => {
                         const key = childSnap.key;
-                        const data = childSnap.val();
-                        tbody.innerHTML += `
-                            <tr class="border-b hover:bg-gray-50">
-                                <td class="p-2.5 border font-medium">${data.name || ''}</td>
-                                <td class="p-2.5 border">${data.title || ''}</td>
-                                <td class="p-2.5 border">${data.phone || ''}</td>
-                                <td class="p-2.5 border">${data.area || ''}</td>
-                                <td class="p-2.5 border">${data.userId || ''}</td>
-                                <td class="p-2.5 border text-emerald-700 font-mono">${data.pass || ''}</td>
-                                <td class="p-2.5 border text-center space-x-1">
-                                    <button onclick="editOfficer('${key}')" class="bg-amber-500 text-white px-2 py-1 rounded text-xs hover:bg-amber-600">এডিট</button>
-                                    <button onclick="deleteOfficer('${key}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs hover:bg-red-700">ডিলিট</button>
-                                </td>
-                            </tr>
-                        `;
+                        const data = childSnap.val() || {};
+
+                        if (data.userId && data.name) {
+                            if (selectParty) selectParty.innerHTML += `<option value="${data.userId}">${data.name} (${data.userId})</option>`;
+                            if (selectFilter) selectFilter.innerHTML += `<option value="${data.userId}">${data.name} (${data.userId})</option>`;
+                        }
+
+                        if (tbody) {
+                            tbody.innerHTML += `
+                                <tr class="border-b hover:bg-gray-50">
+                                    <td class="p-2.5 border font-medium">${data.name || ''}</td>
+                                    <td class="p-2.5 border">${data.title || ''}</td>
+                                    <td class="p-2.5 border">${data.phone || ''}</td>
+                                    <td class="p-2.5 border">${data.area || ''}</td>
+                                    <td class="p-2.5 border">${data.userId || ''}</td>
+                                    <td class="p-2.5 border text-emerald-700 font-mono">${data.pass || ''}</td>
+                                    <td class="p-2.5 border text-center space-x-1">
+                                        <button onclick="editOfficer('${key}')" class="bg-amber-500 text-white px-2 py-1 rounded text-xs hover:bg-amber-600">এডিট</button>
+                                        <button onclick="deleteOfficer('${key}')" class="bg-red-600 text-white px-2 py-1 rounded text-xs hover:bg-red-700">ডিলিট</button>
+                                    </td>
+                                </tr>
+                            `;
+                        }
                     });
-                } else {
+                } else if (tbody) {
                     tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-gray-500">কোনো অফিসার পাওয়া যায়নি</td></tr>`;
+                }
+
+                if (selectFilter && Array.from(selectFilter.options).some(o => o.value === prevFilterVal)) {
+                    selectFilter.value = prevFilterVal;
                 }
             });
         }
@@ -377,7 +411,7 @@
         function editOfficer(key) {
             db.ref('marketing_officers/' + key).once('value', snapshot => {
                 const data = snapshot.val();
-                if(data) {
+                if (data) {
                     editingOfficerKey = key;
                     document.getElementById('officer-name').value = data.name || '';
                     document.getElementById('title').value = data.title || '';
@@ -385,34 +419,18 @@
                     document.getElementById('officer-area').value = data.area || '';
                     document.getElementById('officer-id').value = data.userId || '';
                     document.getElementById('officer-pass').value = data.pass || '';
-                    alert("অফিসারের তথ্য ফর্মে লোড করা হয়েছে। পরিবর্তন করে আবার 'অফিসার সংরক্ষণ করুন' এ ক্লিক করুন।");
+                    document.getElementById('save-officer-btn').innerText = 'তথ্য আপডেট করুন';
+                    document.getElementById('cancel-officer-edit-btn').classList.remove('hidden');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
             });
         }
 
-        function loadOfficerDropdown() {
-            const selectParty = document.getElementById('party-officer');
-            const selectFilter = document.getElementById('filter-officer');
-            
-            db.ref('marketing_officers').on('value', snapshot => {
-                if(selectParty) selectParty.innerHTML = '<option value="">-- অফিসার সিলেক্ট করুন --</option>';
-                if(selectFilter) selectFilter.innerHTML = '<option value="ALL">সকল অফিসার</option>';
-                
-                if(snapshot.exists()) {
-                    snapshot.forEach(childSnap => {
-                        const data = childSnap.val();
-                        if(data.userId && data.name) {
-                            if(selectParty) selectParty.innerHTML += `<option value="${data.userId}">${data.name} (${data.userId})</option>`;
-                            if(selectFilter) selectFilter.innerHTML += `<option value="${data.userId}">${data.name} (${data.userId})</option>`;
-                        }
-                    });
-                }
-            });
-        }
-
-        function deleteOfficer(key) {
-            if(confirm("আপনি কি এই অফিসারকে ডিলিট করতে চান?")) {
+        async function deleteOfficer(key) {
+            const isConfirmed = await confirm("আপনি কি এই অফিসারকে ডিলিট করতে চান?");
+            if (isConfirmed) {
                 db.ref('marketing_officers/' + key).remove();
+                if (editingOfficerKey === key) resetOfficerForm();
             }
         }
 
@@ -427,17 +445,16 @@
             const purchase = parseFloat(document.getElementById('party-purchase').value) || 0;
             const due = parseFloat(document.getElementById('party-due').value) || 0;
 
-            if(!assignedOfficer) {
+            if (!assignedOfficer) {
                 alert("দয়া করে এই পার্টির জন্য একজন দায়িত্বপ্রাপ্ত অফিসার সিলেক্ট করুন!");
                 return;
             }
-            if(!name) {
+            if (!name) {
                 alert("পার্টির নাম ও ঠিকানা লিখুন!");
                 return;
             }
 
             if (editKey) {
-                // এডিট আপডেট (পূর্বের লেনদেন অক্ষুণ্ণ রেখে পার্টির প্রারম্ভিক তথ্য আপডেট)
                 db.ref('marketing_parties/' + editKey).update({
                     assignedOfficer, serial, name, phone,
                     initDeposit: deposit,
@@ -448,7 +465,6 @@
                     resetPartyForm();
                 });
             } else {
-                // নতুন পার্টি সংরক্ষণ
                 db.ref('marketing_parties').push({
                     assignedOfficer, serial, name, phone,
                     initDeposit: deposit,
@@ -463,7 +479,7 @@
 
         function editParty(key) {
             const data = allPartiesData[key];
-            if(!data) return;
+            if (!data) return;
             document.getElementById('edit-party-key').value = key;
             document.getElementById('party-officer').value = data.assignedOfficer || '';
             document.getElementById('party-serial').value = data.serial || '';
@@ -489,10 +505,32 @@
             document.getElementById('save-party-btn').innerText = 'পার্টি সংরক্ষণ করুন';
             document.getElementById('cancel-party-edit-btn').classList.add('hidden');
         }
-                // ৩. পার্টি লিস্ট ও হিসাব সামারি লোড (লেনদেনসহ স্বয়ংক্রিয় হিসাব)
+
+        // ৩. পার্টি লিস্ট ও হিসাব সামারি লোড ও রেন্ডার
         function loadMarketingParties() {
+            const partiesRef = db.ref('marketing_parties');
+            partiesRef.off('value');
+            partiesRef.on('value', snapshot => {
+                allPartiesData = {};
+                if (snapshot.exists()) {
+                    snapshot.forEach(childSnap => {
+                        allPartiesData[childSnap.key] = childSnap.val();
+                    });
+                }
+                renderMarketingParties();
+
+                if (currentStatementPartyKey && allPartiesData[currentStatementPartyKey]) {
+                    renderStatementTable(currentStatementPartyKey);
+                }
+            });
+        }
+
+        function renderMarketingParties() {
             const filterEl = document.getElementById('filter-officer');
+            const searchEl = document.getElementById('party-search');
             const selectedOfficer = filterEl ? filterEl.value : 'ALL';
+            const searchQuery = searchEl ? searchEl.value.trim().toLowerCase() : '';
+
             const tbody = document.getElementById('marketing-party-list');
             const tfoot = document.getElementById('party-list-footer');
             const sumDepEl = document.getElementById('sum-total-deposit');
@@ -500,106 +538,97 @@
             const sumDueEl = document.getElementById('sum-total-due');
             const sumAdvEl = document.getElementById('sum-total-advance');
 
-            db.ref('marketing_parties').on('value', snapshot => {
-                if(!tbody) return;
-                tbody.innerHTML = '';
-                allPartiesData = {};
-                let totalDeposit = 0;
-                let totalPurchase = 0;
-                let totalDue = 0;
-                let totalAdvance = 0;
-                let count = 0;
+            if (!tbody) return;
+            tbody.innerHTML = '';
 
-                if(snapshot.exists()) {
-                    snapshot.forEach(childSnap => {
-                        const key = childSnap.key;
-                        const data = childSnap.val();
-                        allPartiesData[key] = data;
+            let totalDeposit = 0;
+            let totalPurchase = 0;
+            let totalDue = 0;
+            let totalAdvance = 0;
+            let count = 0;
 
-                        // প্রারম্ভিক ব্যালেন্স
-                        let initDep = parseFloat(data.initDeposit !== undefined ? data.initDeposit : data.deposit) || 0;
-                        let initPur = parseFloat(data.initPurchase !== undefined ? data.initPurchase : data.purchase) || 0;
-                        let initDue = parseFloat(data.initDue !== undefined ? data.initDue : data.due) || 0;
+            Object.entries(allPartiesData).forEach(([key, data]) => {
+                let initDep = parseFloat(data.initDeposit !== undefined ? data.initDeposit : data.deposit) || 0;
+                let initPur = parseFloat(data.initPurchase !== undefined ? data.initPurchase : data.purchase) || 0;
+                let initDue = parseFloat(data.initDue !== undefined ? data.initDue : data.due) || 0;
 
-                        // লেনদেন (transactions) যোগ করা
-                        let txnDep = 0;
-                        let txnSale = 0;
-                        if (data.transactions) {
-                            Object.values(data.transactions).forEach(t => {
-                                txnDep += parseFloat(t.deposit) || 0;
-                                txnSale += parseFloat(t.sale) || 0;
-                            });
-                        }
-
-                        const finalDep = initDep + txnDep;
-                        const finalPur = initPur + txnSale;
-                        
-                        // নিট ব্যালেন্স থেকে বকেয়া (Dr) ও অগ্রিম (Cr) আলাদা করা
-                        const netBalance = initDue + txnSale - txnDep;
-                        const partyDue = netBalance > 0 ? netBalance : 0;
-                        const partyAdvance = netBalance < 0 ? Math.abs(netBalance) : 0;
-
-                        if(selectedOfficer === 'ALL' || data.assignedOfficer === selectedOfficer) {
-                            count++;
-                            totalDeposit += finalDep;
-                            totalPurchase += finalPur;
-                            totalDue += partyDue;
-                            totalAdvance += partyAdvance;
-
-                            tbody.innerHTML += `
-                                <tr class="border-b hover:bg-gray-50">
-                                    <td class="p-2.5 border">${data.serial || count}</td>
-                                    <td class="p-2.5 border font-semibold text-emerald-800">${data.assignedOfficer || 'সাধারণ'}</td>
-                                    <td class="p-2.5 border font-medium">${data.name || ''}</td>
-                                    <td class="p-2.5 border">${data.phone || ''}</td>
-                                    <td class="p-2.5 border text-emerald-600 font-semibold">৳ ${finalDep}</td>
-                                    <td class="p-2.5 border text-blue-600 font-semibold">৳ ${finalPur}</td>
-                                    <td class="p-2.5 border text-red-600 font-semibold">৳ ${partyDue}</td>
-                                    <td class="p-2.5 border text-purple-600 font-semibold">৳ ${partyAdvance}</td>
-                                    <td class="p-2.5 border text-center space-x-1 whitespace-nowrap">
-                                        <button onclick="openDepositPanel('${key}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs hover:bg-emerald-700 font-semibold">জমা এন্ট্রি</button>
-                                        <button onclick="openStatementPanel('${key}')" class="bg-blue-600 text-white px-2.5 py-1 rounded text-xs hover:bg-blue-700 font-semibold">স্টেটমেন্ট</button>
-                                        <button onclick="editParty('${key}')" class="bg-amber-500 text-white px-2.5 py-1 rounded text-xs hover:bg-amber-600 font-semibold">এডিট</button>
-                                        <button onclick="deleteParty('${key}')" class="bg-red-600 text-white px-2.5 py-1 rounded text-xs hover:bg-red-700 font-semibold">ডিলিট</button>
-                                    </td>
-                                </tr>
-                            `;
-                        }
+                let txnDep = 0;
+                let txnSale = 0;
+                if (data.transactions) {
+                    Object.values(data.transactions).forEach(t => {
+                        txnDep += parseFloat(t.deposit) || 0;
+                        txnSale += parseFloat(t.sale) || 0;
                     });
                 }
 
-                // টেবিলের নিচে সর্বমোট সারি (Footer) যুক্ত করা
-                if(tfoot) {
-                    tfoot.innerHTML = `
-                        <tr class="bg-gray-100 border-t-2 border-gray-300">
-                            <td colspan="4" class="p-2.5 border text-right font-bold text-gray-800">সর্বমোট:</td>
-                            <td class="p-2.5 border text-emerald-700 font-bold">৳ ${totalDeposit}</td>
-                            <td class="p-2.5 border text-blue-700 font-bold">৳ ${totalPurchase}</td>
-                            <td class="p-2.5 border text-red-700 font-bold">৳ ${totalDue}</td>
-                            <td class="p-2.5 border text-purple-700 font-bold">৳ ${totalAdvance}</td>
-                            <td class="p-2.5 border"></td>
+                const finalDep = initDep + txnDep;
+                const finalPur = initPur + txnSale;
+                const netBalance = initDue + txnSale - txnDep;
+                const partyDue = netBalance > 0 ? netBalance : 0;
+                const partyAdvance = netBalance < 0 ? Math.abs(netBalance) : 0;
+
+                const matchesOfficer = (selectedOfficer === 'ALL' || data.assignedOfficer === selectedOfficer);
+                const matchesSearch = !searchQuery ||
+                    String(data.serial || '').toLowerCase().includes(searchQuery) ||
+                    String(data.name || '').toLowerCase().includes(searchQuery) ||
+                    String(data.phone || '').toLowerCase().includes(searchQuery) ||
+                    String(data.assignedOfficer || '').toLowerCase().includes(searchQuery);
+
+                if (matchesOfficer && matchesSearch) {
+                    count++;
+                    totalDeposit += finalDep;
+                    totalPurchase += finalPur;
+                    totalDue += partyDue;
+                    totalAdvance += partyAdvance;
+
+                    tbody.innerHTML += `
+                        <tr class="border-b hover:bg-gray-50">
+                            <td class="p-2.5 border">${data.serial || count}</td>
+                            <td class="p-2.5 border font-semibold text-emerald-800">${data.assignedOfficer || 'সাধারণ'}</td>
+                            <td class="p-2.5 border font-medium">${data.name || ''}</td>
+                            <td class="p-2.5 border">${data.phone || ''}</td>
+                            <td class="p-2.5 border text-emerald-600 font-semibold">৳ ${finalDep}</td>
+                            <td class="p-2.5 border text-blue-600 font-semibold">৳ ${finalPur}</td>
+                            <td class="p-2.5 border text-red-600 font-semibold">৳ ${partyDue}</td>
+                            <td class="p-2.5 border text-purple-600 font-semibold">৳ ${partyAdvance}</td>
+                            <td class="p-2.5 border text-center space-x-1 whitespace-nowrap">
+                                <button onclick="openDepositPanel('${key}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs hover:bg-emerald-700 font-semibold">জমা এন্ট্রি</button>
+                                <button onclick="openStatementPanel('${key}')" class="bg-blue-600 text-white px-2.5 py-1 rounded text-xs hover:bg-blue-700 font-semibold">স্টেটমেন্ট</button>
+                                <button onclick="editParty('${key}')" class="bg-amber-500 text-white px-2.5 py-1 rounded text-xs hover:bg-amber-600 font-semibold">এডিট</button>
+                                <button onclick="deleteParty('${key}')" class="bg-red-600 text-white px-2.5 py-1 rounded text-xs hover:bg-red-700 font-semibold">ডিলিট</button>
+                            </td>
                         </tr>
                     `;
                 }
-
-                if(sumDepEl) sumDepEl.innerText = `৳ ${totalDeposit}`;
-                if(sumPurEl) sumPurEl.innerText = `৳ ${totalPurchase}`;
-                if(sumDueEl) sumDueEl.innerText = `৳ ${totalDue}`;
-                if(sumAdvEl) sumAdvEl.innerText = `৳ ${totalAdvance}`;
-
-                // যদি স্টেটমেন্ট খোলা থাকে তবে লাইভ রিফ্রেশ করা
-                if (currentStatementPartyKey && allPartiesData[currentStatementPartyKey]) {
-                    renderStatementTable(currentStatementPartyKey);
-                }
             });
+
+            if (tfoot) {
+                tfoot.innerHTML = `
+                    <tr class="bg-gray-100 border-t-2 border-gray-300">
+                        <td colspan="4" class="p-2.5 border text-right font-bold text-gray-800">সর্বমোট:</td>
+                        <td class="p-2.5 border text-emerald-700 font-bold">৳ ${totalDeposit}</td>
+                        <td class="p-2.5 border text-blue-700 font-bold">৳ ${totalPurchase}</td>
+                        <td class="p-2.5 border text-red-700 font-bold">৳ ${totalDue}</td>
+                        <td class="p-2.5 border text-purple-700 font-bold">৳ ${totalAdvance}</td>
+                        <td class="p-2.5 border"></td>
+                    </tr>
+                `;
+            }
+
+            if (sumDepEl) sumDepEl.innerText = `৳ ${totalDeposit}`;
+            if (sumPurEl) sumPurEl.innerText = `৳ ${totalPurchase}`;
+            if (sumDueEl) sumDueEl.innerText = `৳ ${totalDue}`;
+            if (sumAdvEl) sumAdvEl.innerText = `৳ ${totalAdvance}`;
         }
 
-        function deleteParty(key) {
-            if(confirm("আপনি কি এই পার্টি ও এর সকল লেনদেন ডিলিট করতে চান?")) {
+        async function deleteParty(key) {
+            const isConfirmed = await confirm("আপনি কি এই পার্টি ও এর সকল লেনদেন ডিলিট করতে চান?");
+            if (isConfirmed) {
                 db.ref('marketing_parties/' + key).remove();
                 if (currentStatementPartyKey === key) closeStatementPanel();
             }
         }
+
         // ৪. জমা এন্ট্রি ড্রপডাউন ফর্ম ফাংশন
         function openDepositPanel(partyKey) {
             const party = allPartiesData[partyKey];
@@ -608,8 +637,7 @@
             document.getElementById('txn-party-key').value = partyKey;
             document.getElementById('txn-edit-key').value = '';
             document.getElementById('deposit-party-title').innerText = `পার্টি: ${party.name}`;
-            
-            // আজকের তারিখ ডিফল্ট সেট করা
+
             const today = new Date().toISOString().split('T')[0];
             document.getElementById('txn-date').value = today;
             document.getElementById('txn-desc').value = '';
@@ -647,14 +675,12 @@
             const txnData = { date, desc, deposit, sale };
 
             if (txnEditKey) {
-                // বিদ্যমান লেনদেন আপডেট
                 db.ref(`marketing_parties/${partyKey}/transactions/${txnEditKey}`).update(txnData)
                     .then(() => {
                         alert("লেনদেন সফলভাবে আপডেট হয়েছে!");
                         closeDepositPanel();
                     });
             } else {
-                // নতুন লেনদেন সংরক্ষণ
                 db.ref(`marketing_parties/${partyKey}/transactions`).push(txnData)
                     .then(() => {
                         alert("লেনদেন সফলভাবে যুক্ত হয়েছে!");
@@ -663,7 +689,7 @@
             }
         }
 
-        // ৫. স্টেটমেন্ট ড্রপডাউন প্যানেল ফাংশন (তারিখ + বিবরণ + জমা + বিক্রয় + Dr/Cr + অবশিষ্ট + একশন)
+        // ৫. স্টেটমেন্ট ড্রপডাউন প্যানেল ফাংশন
         function openStatementPanel(partyKey) {
             currentStatementPartyKey = partyKey;
             const party = allPartiesData[partyKey];
@@ -689,12 +715,11 @@
 
             tbody.innerHTML = '';
 
-            // প্রারম্ভিক ব্যালেন্স রো
             let initDep = parseFloat(party.initDeposit !== undefined ? party.initDeposit : party.deposit) || 0;
             let initPur = parseFloat(party.initPurchase !== undefined ? party.initPurchase : party.purchase) || 0;
             let initDue = parseFloat(party.initDue !== undefined ? party.initDue : party.due) || 0;
 
-            let runningBalance = initDue; // ধনাত্মক মানে বকেয়া (Dr), ঋণাত্মক মানে অগ্রিম/পাওনা (Cr)
+            let runningBalance = initDue;
             let initialDrCr = runningBalance >= 0 ? 'Dr' : 'Cr';
 
             tbody.innerHTML += `
@@ -711,7 +736,6 @@
 
             if (party.transactions) {
                 const entries = Object.entries(party.transactions);
-                // তারিখ অনুযায়ী সাজানো
                 entries.sort((a, b) => (a[1].date || '').localeCompare(b[1].date || ''));
 
                 entries.forEach(([txnKey, txn]) => {
@@ -737,6 +761,7 @@
                 });
             }
         }
+
         function editTransaction(partyKey, txnKey) {
             const party = allPartiesData[partyKey];
             if (!party || !party.transactions || !party.transactions[txnKey]) return;
@@ -755,11 +780,12 @@
             panel.classList.remove('hidden');
             panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
-        async function deleteTransaction(partyKey, transKey) {
-           const isConfirmed = await confirm("আপনি কি এই লেনদেনটি ডিলিট করতে চান?");
-           if (isConfirmed) {
-           db.ref(`marketing_parties/${partyKey}/transactions/${txnKey}`).remove();
-           }
+
+        async function deleteTransaction(partyKey, txnKey) {
+            const isConfirmed = await confirm("আপনি কি এই লেনদেনটি ডিলিট করতে চান?");
+            if (isConfirmed) {
+                db.ref(`marketing_parties/${partyKey}/transactions/${txnKey}`).remove();
+            }
         }
 
         // নোটিশ সংরক্ষণ ও লোড করা
@@ -775,38 +801,34 @@
         }
 
         function loadNoticesAndAdvices() {
-            db.ref('fastlab_marketing_data/notices').on('value', snap => {
+            const noticeRef = db.ref('fastlab_marketing_data/notices');
+            noticeRef.off('value');
+            noticeRef.on('value', snap => {
                 const d = snap.val();
-                if(d) {
-                    if(document.getElementById('notice-1')) document.getElementById('notice-1').value = d.n1 || '';
-                    if(document.getElementById('notice-2')) document.getElementById('notice-2').value = d.n2 || '';
-                    if(document.getElementById('notice-3')) document.getElementById('notice-3').value = d.n3 || '';
+                if (d) {
+                    if (document.getElementById('notice-1')) document.getElementById('notice-1').value = d.n1 || '';
+                    if (document.getElementById('notice-2')) document.getElementById('notice-2').value = d.n2 || '';
+                    if (document.getElementById('notice-3')) document.getElementById('notice-3').value = d.n3 || '';
                 }
             });
         }
-        
-        // ১. মূল পার্টি লিস্ট প্রিন্ট করার ফাংশন (একশন কলাম বাদ দিয়ে)
-                function printPartyList() {
+
+        // প্রিন্ট ও এক্সেল ফাংশনসমূহ
+        function printPartyList() {
             const table = document.getElementById('marketing-party-list').closest('table');
-            if(!table) return;
+            if (!table) return;
             const printContent = table.cloneNode(true);
-            
-            // প্রিন্ট কপিতে একশন কলাম (শেষ কলাম) মুছে ফেলা
+
             const rows = printContent.querySelectorAll('tr');
             rows.forEach(row => {
-                if (row.children[1]) {
-                    row.children[1].remove();
-               }
-                if (row.lastElementChild) {
-                    row.lastElementChild.remove();
-               }
+                if (row.children[1]) row.children[1].remove();
+                if (row.lastElementChild) row.lastElementChild.remove();
             });
 
             const win = window.open('', '', 'height=700,width=900');
             win.document.write('<html><head><title>পার্টি লিস্ট স্টেটমেন্ট</title>');
             win.document.write('<style>body{font-family:sans-serif;padding:20px;text-align:center;} table{width:100%;border-collapse:collapse;margin-top:15px;text-align:left;} th, td{border:1px solid #ddd;padding:8px;font-size:12px;} th{background-color:#f3f4f6;}</style>');
             win.document.write('</head><body>');
-            // কোম্পানির নাম, ঠিকানা ও শিরোনাম
             win.document.write('<h1 style="margin:0;font-size:22px;color:#064e3b;">ফাস্টল্যাব ইউনানী</h1>');
             win.document.write('<p style="margin:4px 0 12px 0;font-size:13px;color:#555;">ঠিকানা: আফুরিয়া,হিমাইতপুর, পাবনা।</p>');
             win.document.write('<h2 style="font-size:16px;color:#333;border-bottom:2px solid #333;padding-bottom:5px;display:inline-block;margin-bottom:15px;">ডিপো/ডিলার পার্টি লিস্ট ও হিসাব</h2>');
@@ -814,20 +836,40 @@
             win.document.write('</body></html>');
             win.document.close();
             win.print();
-          }
-        
-        // ২. পার্টি স্টেটমেন্ট প্রিন্ট করার ফাংশন
+        }
+
+        function exportPartyExcel() {
+            const table = document.getElementById('marketing-party-list').closest('table');
+            if (!table) return;
+            let csv = [];
+            const rows = table.querySelectorAll('tr');
+
+            rows.forEach(row => {
+                const cols = row.querySelectorAll('td, th');
+                let data = [];
+                for (let i = 0; i < cols.length - 1; i++) {
+                    data.push('"' + cols[i].innerText.replace(/(\r\n|\n|\r)/gm, "").trim() + '"');
+                }
+                csv.push(data.join(','));
+            });
+
+            const csvFile = new Blob(["\uFEFF" + csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const downloadLink = document.createElement('a');
+            downloadLink.href = window.URL.createObjectURL(csvFile);
+            downloadLink.download = 'party-list.csv';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+        }
+
         function printStatement() {
             const table = document.getElementById('statement-tbody').closest('table');
-            if(!table) return;
+            if (!table) return;
             const printContent = table.cloneNode(true);
-            
-            // স্টেটমেন্ট টেবিলের একশন কলাম বাদ দেওয়া
+
             const rows = printContent.querySelectorAll('tr');
             rows.forEach(row => {
-                if (row.lastElementChild) {
-                    row.lastElementChild.remove();
-                }
+                if (row.lastElementChild) row.lastElementChild.remove();
             });
 
             const partyTitleEl = document.getElementById('statement-party-title');
@@ -836,41 +878,9 @@
             win.document.write('<html><head><title>পার্টি স্টেটমেন্ট</title>');
             win.document.write('<style>body{font-family:sans-serif;padding:20px;text-align:center;} table{width:100%;border-collapse:collapse;margin-top:15px;text-align:left;} th, td{border:1px solid #ddd;padding:8px;font-size:12px;} th{background-color:#f3f4f6;}</style>');
             win.document.write('</head><body>');
-            // কোম্পানির নাম, ঠিকানা ও স্টেটমেন্ট শিরোনাম
             win.document.write('<h1 style="margin:0;font-size:22px;color:#064e3b;">ফাস্টল্যাব ইউনানী</h1>');
             win.document.write('<p style="margin:4px 0 12px 0;font-size:13px;color:#555;">আফুরিয়া,হিমাইতপুর, পাবনা।</p>');
-            win.document.write(`<h2 style="font-size:16px;color:#1e3a8a;margin-bottom:5px;">পার্টি স্টেটমেন্ট রিপোর্ট</h2>`);
-            win.document.write(`<p style="font-size:13px;margin-bottom:15px;"><strong>${partyTitle}</strong></p>`);
-            win.document.write(printContent.outerHTML);
-            win.document.write('</body></html>');
-            win.document.close();
-            win.print();
-        }
-        
-        // ৩. পার্টি স্টেটমেন্ট প্রিন্ট করার ফাংশন
-        function printStatement() {
-            const table = document.getElementById('statement-tbody').closest('table');
-            if(!table) return;
-            const printContent = table.cloneNode(true);
-            
-            // স্টেটমেন্ট টেবিলের একশন কলাম বাদ দেওয়া
-            const rows = printContent.querySelectorAll('tr');
-            rows.forEach(row => {
-                if (row.lastElementChild) {
-                    row.lastElementChild.remove();
-                }
-            });
-
-            const partyTitleEl = document.getElementById('statement-party-title');
-            const partyTitle = partyTitleEl ? partyTitleEl.innerText : '';
-            const win = window.open('', '', 'height=700,width=900');
-            win.document.write('<html><head><title>পার্টি স্টেটমেন্ট</title>');
-            win.document.write('<style>body{font-family:sans-serif;padding:20px;text-align:center;} table{width:100%;border-collapse:collapse;margin-top:15px;text-align:left;} th, td{border:1px solid #ddd;padding:8px;font-size:12px;} th{background-color:#f3f4f6;}</style>');
-            win.document.write('</head><body>');
-            // কোম্পানির নাম, ঠিকানা ও স্টেটমেন্ট শিরোনাম
-            win.document.write('<h1 style="margin:0;font-size:22px;color:#064e3b;">ফাস্টল্যাব ইউনানী</h1>');
-            win.document.write('<p style="margin:4px 0 12px 0;font-size:13px;color:#555;">আফুরিয়া,হিমাইতপুর, পাবনা।</p>');
-            win.document.write(`<h2 style="font-size:16px;color:#1e3a8a;margin-bottom:5px;">পার্টি স্টেটমেন্ট রিপোর্ট</h2>`);
+            win.document.write('<h2 style="font-size:16px;color:#1e3a8a;margin-bottom:5px;">পার্টি স্টেটমেন্ট রিপোর্ট</h2>');
             win.document.write(`<p style="font-size:13px;margin-bottom:15px;"><strong>${partyTitle}</strong></p>`);
             win.document.write(printContent.outerHTML);
             win.document.write('</body></html>');
@@ -878,11 +888,10 @@
             win.print();
         }
 
-        // ৪. পার্টি স্টেটমেন্ট এক্সেল (CSV) ডাউনলোড করার ফাংশন
         function exportStatementExcel() {
             let csv = [];
             const table = document.getElementById('statement-tbody').closest('table');
-            if(!table) return;
+            if (!table) return;
             const rows = table.querySelectorAll('tr');
 
             rows.forEach(row => {
@@ -903,103 +912,100 @@
             document.body.removeChild(downloadLink);
         }
 
-        // ব্রাউজারের ডিফল্ট alert() কে ফাস্টল্যাব ইউনানী নামসহ কাস্টম পপ-আপে রূপান্তর
+        // কাস্টম alert ও confirm
         window.alert = function(message) {
-        let modal = document.getElementById('fastlab-custom-alert');
-        if (!modal) {
-        const modalHTML = `
-        <div id="fastlab-custom-alert" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4">
-            <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden border-t-4 border-[#064e3b] transform transition-all">
-                <div class="bg-[#064e3b] text-white px-4 py-3 flex items-center gap-2.5">
-                    <div class="bg-white text-[#064e3b] p-1.5 rounded-full flex items-center justify-center">
-                        <i class="fa-solid fa-leaf text-sm"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-bold text-sm leading-tight">ফাস্টল্যাব ইউনানী</h4>
-                        <p class="text-[10px] text-green-200">অফিসিয়াল নোটিশ</p>
-                    </div>
-                </div>
-                <div class="p-5 text-center">
-                    <div class="w-12 h-12 rounded-full bg-green-100 text-[#064e3b] flex items-center justify-center mx-auto mb-3 text-xl">
-                        <i class="fa-solid fa-bell"></i>
-                    </div>
-                    <p id="fastlab-alert-message" class="text-gray-800 text-sm font-medium leading-relaxed"></p>
-                </div>
-                <div class="bg-gray-50 px-4 py-3 flex justify-end border-t">
-                    <button onclick="document.getElementById('fastlab-custom-alert').remove()" class="bg-[#064e3b] hover:bg-green-900 text-white text-xs font-semibold px-6 py-2 rounded-lg shadow transition">
-                        ঠিক আছে (OK)
-                    </button>
-                </div>
-            </div>
-        </div>`;
-        document.body.insertAdjacentHTML('beforeend', modalHTML);
-        modal = document.getElementById('fastlab-custom-alert');
-    }
-    document.getElementById('fastlab-alert-message').innerText = message;
-    modal.style.display = 'flex';
-};
-
-        // ব্রাউজারের ডিফল্ট confirm() কে ফাস্টল্যাব ইউনানী কাস্টম কনফার্ম বক্সে রূপান্তর
-window.confirm = function(message) {
-    return new Promise((resolve) => {
-        let modal = document.getElementById('fastlab-custom-confirm');
-        if (!modal) {
-            const confirmHTML = `
-            <div id="fastlab-custom-confirm" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4">
-                <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden border-t-4 border-[#064e3b] transform transition-all">
-                    <div class="bg-[#064e3b] text-white px-4 py-3 flex items-center gap-2.5">
-                        <div class="bg-white text-[#064e3b] p-1.5 rounded-full flex items-center justify-center">
-                            <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+            let modal = document.getElementById('fastlab-custom-alert');
+            if (!modal) {
+                const modalHTML = `
+                <div id="fastlab-custom-alert" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4">
+                    <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden border-t-4 border-[#064e3b] transform transition-all">
+                        <div class="bg-[#064e3b] text-white px-4 py-3 flex items-center gap-2.5">
+                            <div class="bg-white text-[#064e3b] p-1.5 rounded-full flex items-center justify-center">
+                                <i class="fa-solid fa-leaf text-sm"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-sm leading-tight">ফাস্টল্যাব ইউনানী</h4>
+                                <p class="text-[10px] text-green-200">অফিসিয়াল নোটিশ</p>
+                            </div>
                         </div>
-                        <div>
-                            <h4 class="font-bold text-sm leading-tight">ফাস্টল্যাব ইউনানী</h4>
-                            <p class="text-[10px] text-green-200">নিশ্চিতকরণ বার্তা</p>
+                        <div class="p-5 text-center">
+                            <div class="w-12 h-12 rounded-full bg-green-100 text-[#064e3b] flex items-center justify-center mx-auto mb-3 text-xl">
+                                <i class="fa-solid fa-bell"></i>
+                            </div>
+                            <p id="fastlab-alert-message" class="text-gray-800 text-sm font-medium leading-relaxed"></p>
+                        </div>
+                        <div class="bg-gray-50 px-4 py-3 flex justify-end border-t">
+                            <button onclick="document.getElementById('fastlab-custom-alert').remove()" class="bg-[#064e3b] hover:bg-green-900 text-white text-xs font-semibold px-6 py-2 rounded-lg shadow transition">
+                                ঠিক আছে (OK)
+                            </button>
                         </div>
                     </div>
-                    <div class="p-5 text-center">
-                        <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3 text-xl">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </div>
-                        <p id="fastlab-confirm-message" class="text-gray-800 text-sm font-medium leading-relaxed"></p>
-                    </div>
-                    <div class="bg-gray-50 px-4 py-3 flex justify-end gap-2 border-t">
-                        <button id="fastlab-confirm-no" class="bg-gray-300 hover:bg-gray-400 text-gray-800 text-xs font-semibold px-4 py-2 rounded-lg shadow transition">
-                            বাতিল (Cancel)
-                        </button>
-                        <button id="fastlab-confirm-yes" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-5 py-2 rounded-lg shadow transition">
-                            নিশ্চিত (OK)
-                        </button>
-                    </div>
-                </div>
-            </div>`;
-            document.body.insertAdjacentHTML('beforeend', confirmHTML);
-            modal = document.getElementById('fastlab-custom-confirm');
-        }
-        
-        document.getElementById('fastlab-confirm-message').innerText = message;
-        modal.style.display = 'flex';
-
-        const yesBtn = document.getElementById('fastlab-confirm-yes');
-        const noBtn = document.getElementById('fastlab-confirm-no');
-
-        // ইভেন্ট হ্যান্ডলার পরিষ্কার করা
-        const newYesBtn = yesBtn.cloneNode(true);
-        const newNoBtn = noBtn.cloneNode(true);
-        yesBtn.parentNode.replaceChild(newYesBtn, yesBtn);
-        noBtn.parentNode.replaceChild(newNoBtn, noBtn);
-
-        document.getElementById('fastlab-confirm-yes').onclick = function() {
-            modal.style.display = 'none';
-            resolve(true);
+                </div>`;
+                document.body.insertAdjacentHTML('beforeend', modalHTML);
+                modal = document.getElementById('fastlab-custom-alert');
+            }
+            document.getElementById('fastlab-alert-message').innerText = message;
+            modal.style.display = 'flex';
         };
 
-        document.getElementById('fastlab-confirm-no').onclick = function() {
-            modal.style.display = 'none';
-            resolve(false);
-        };
-    });
-};
+        window.confirm = function(message) {
+            return new Promise((resolve) => {
+                let modal = document.getElementById('fastlab-custom-confirm');
+                if (!modal) {
+                    const confirmHTML = `
+                    <div id="fastlab-custom-confirm" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4">
+                        <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden border-t-4 border-[#064e3b] transform transition-all">
+                            <div class="bg-[#064e3b] text-white px-4 py-3 flex items-center gap-2.5">
+                                <div class="bg-white text-[#064e3b] p-1.5 rounded-full flex items-center justify-center">
+                                    <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-sm leading-tight">ফাস্টল্যাব ইউনানী</h4>
+                                    <p class="text-[10px] text-green-200">নিশ্চিতকরণ বার্তা</p>
+                                </div>
+                            </div>
+                            <div class="p-5 text-center">
+                                <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3 text-xl">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </div>
+                                <p id="fastlab-confirm-message" class="text-gray-800 text-sm font-medium leading-relaxed"></p>
+                            </div>
+                            <div class="bg-gray-50 px-4 py-3 flex justify-end gap-2 border-t">
+                                <button id="fastlab-confirm-no" class="bg-gray-300 hover:bg-gray-400 text-gray-800 text-xs font-semibold px-4 py-2 rounded-lg shadow transition">
+                                    বাতিল (Cancel)
+                                </button>
+                                <button id="fastlab-confirm-yes" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-5 py-2 rounded-lg shadow transition">
+                                    নিশ্চিত (OK)
+                                </button>
+                            </div>
+                        </div>
+                    </div>`;
+                    document.body.insertAdjacentHTML('beforeend', confirmHTML);
+                    modal = document.getElementById('fastlab-custom-confirm');
+                }
+                
+                document.getElementById('fastlab-confirm-message').innerText = message;
+                modal.style.display = 'flex';
 
+                const yesBtn = document.getElementById('fastlab-confirm-yes');
+                const noBtn = document.getElementById('fastlab-confirm-no');
+
+                const newYesBtn = yesBtn.cloneNode(true);
+                const newNoBtn = noBtn.cloneNode(true);
+                yesBtn.parentNode.replaceChild(newYesBtn, yesBtn);
+                noBtn.parentNode.replaceChild(newNoBtn, noBtn);
+
+                document.getElementById('fastlab-confirm-yes').onclick = function() {
+                    modal.style.display = 'none';
+                    resolve(true);
+                };
+
+                document.getElementById('fastlab-confirm-no').onclick = function() {
+                    modal.style.display = 'none';
+                    resolve(false);
+                };
+            });
+        };
     </script>
 </body>
 </html>
