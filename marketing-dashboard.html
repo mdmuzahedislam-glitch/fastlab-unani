@@ -310,16 +310,28 @@
             });
         }
 
-        function setProfileData(name, phone, area, role) {
-            const officerRole = role || "মার্কেটিং অফিসার";
+        let currentOfficerRef = null;
+        let currentOfficerCallback = null;
+
+        function setProfileData(name, phone, area, role, title) {
+            const officerTitle = (title && String(title).trim())
+                ? String(title).trim()
+                : ((role && String(role).trim()) ? String(role).trim() : "মার্কেটিং অফিসার");
+
             document.getElementById('profile-name').innerText = name || "ইউজার";
-            document.getElementById('profile-role').innerText = officerRole;
-            document.getElementById('top-profile-name').innerText = (name || "অফিসার") + " | " + officerRole;
+            document.getElementById('profile-role').innerText = officerTitle;
+            document.getElementById('top-profile-name').innerText = (name || "অফিসার") + " | " + officerTitle;
             document.getElementById('profile-phone').innerHTML = `<i class="fa-solid fa-phone"></i> ${phone || '-'}`;
-            document.getElementById('profile-area').innerHTML = `<i class="fa-solid fa-location-dot"></i> মার্কেটিং এরিয়া: ${area || '-'}`;
+            document.getElementById('profile-area').innerHTML = `<i class="fa-solid fa-location-dot"></i> মার্কেটিং এরিয়া: ${area || '-'}`;
         }
 
         function handleLogout() {
+            if (currentOfficerRef && currentOfficerCallback) {
+                currentOfficerRef.off('value', currentOfficerCallback);
+                currentOfficerRef = null;
+                currentOfficerCallback = null;
+            }
+
             document.getElementById('dashboard-section').classList.add('hidden');
             document.getElementById('dashboard-section').classList.remove('flex');
             document.getElementById('login-section').classList.remove('hidden');
@@ -328,6 +340,7 @@
             document.getElementById('error-alert').classList.add('hidden');
             closeStatementPanel();
         }
+        
         // রিয়েল-টাইম সিঙ্ক ও ডাটা ক্যালকুলেশন
         function loadRealtimeMarketingData(loggedInUserId) {
             database.ref('fastlab_marketing_data/notices').on('value', (snapshot) => {
