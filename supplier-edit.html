@@ -24,9 +24,6 @@
             }
         }
     </script>
-                }
-        }
-    </script>
     
     <!-- বাংলা ফন্ট ও ইনপুট ফিক্স সিএসএস -->
     <style>
@@ -114,7 +111,6 @@
             <h2 class="text-base font-bold text-forest mb-4 flex items-center gap-2">
                 <i class="fa-solid fa-handshake"></i> নতুন সরবরাহ পার্টি সংরক্ষণ করুন
             </h2>
-            <!-- এডিট করার সময় আইডি ট্র্যাক রাখার জন্য হিডেন ফিল্ড -->
             <input type="hidden" id="party-edit-key">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <input type="text" id="party-serial" placeholder="ক্রমিক নং" class="border p-2 rounded-lg">
@@ -163,8 +159,8 @@
                         </tr>
                     </thead>
                     <tbody id="supply-party-list">
-                    <!-- ফায়ারবেজ থেকে ডাইনামিক ডাটা আসবে -->
-                  </tbody>
+                        <!-- ফায়ারবেজ থেকে ডাইনামিক ডাটা আসবে -->
+                    </tbody>
                 </table>
             </div>
         </section>
@@ -240,6 +236,7 @@
             </div>
         </section>
     </main>
+
     <!-- ফায়ারবেজ ও কার্যকারী স্ক্রিপ্ট -->
     <script>
         const firebaseConfig = {
@@ -266,20 +263,17 @@
             loadNotices();
         };
 
-        // সংখ্যায় কমা ও ফর্মেটিং ফাংশন
         function formatNumber(num) {
             if (isNaN(num) || num === '') return '';
             return Number(num).toLocaleString('en-IN');
         }
 
-        // ইনপুট থেকে কমা রিমোভ করে সংখ্যায় রূপান্তর করার ফাংশন
         function parseCleanNumber(val) {
             if (!val) return 0;
             const cleaned = String(val).replace(/,/g, '').trim();
             return parseFloat(cleaned) || 0;
         }
 
-        // টেবিল এক্সেল ফরম্যাটে পাওয়ার জন্য এক্সপোর্ট ফাংশন
         function exportTableToExcel(tableID, filename = '') {
             const table = document.getElementById(tableID);
             const cloneTable = table.cloneNode(true);
@@ -296,16 +290,37 @@
             XLSX.writeFile(wb, fname);
         }
 
-        // নির্দিষ্ট সেকশন প্রিন্ট করার ফাংশন
+        // নির্দিষ্ট সেকশন প্রিন্ট (তীর চিহ্নিত হেডার/বাটন ও একশন কলাম বাদ দিয়ে, কোম্পানির নাম ও ঠিকানাসহ)
         function printSpecificSection(sectionId, titleText) {
-            const sectionContent = document.getElementById(sectionId).innerHTML;
-            const printWindow = window.open('', '', 'height=600,width=800');
+            const sourceSection = document.getElementById(sectionId);
+            if (!sourceSection) return;
+
+            const cloneSection = sourceSection.cloneNode(true);
+
+            // উপরের শিরোনাম ও এক্সেল/প্রিন্ট বাটন বার বাদ দেওয়া
+            const topBar = cloneSection.firstElementChild;
+            if (topBar && topBar.querySelector('button')) {
+                topBar.remove();
+            }
+
+            // টেবিলের শেষ কলাম (একশন) ও ফুটারের খালি ঘর বাদ দেওয়া
+            cloneSection.querySelectorAll('tr').forEach(row => {
+                if (row.lastElementChild) {
+                    row.lastElementChild.remove();
+                }
+            });
+
+            const printWindow = window.open('', '', 'height=700,width=950');
             printWindow.document.write('<html><head><title>প্রিন্ট - ফাস্টল্যাব ইউনানী</title>');
             printWindow.document.write('<script src="https://cdn.tailwindcss.com"><\/script>');
-            printWindow.document.write('<style>body { font-family: sans-serif; padding: 20px; }</style>');
+            printWindow.document.write('<style>body { font-family: sans-serif; padding: 20px; background: #fff; } .shadow-md, .border { box-shadow: none !important; border: none !important; }</style>');
             printWindow.document.write('</head><body>');
-            printWindow.document.write(`<h2 class="text-xl font-bold mb-4 text-center">${titleText}</h2>`);
-            printWindow.document.write(sectionContent);
+            printWindow.document.write('<div class="text-center mb-4 border-b pb-3">');
+            printWindow.document.write('<h1 class="text-2xl font-bold text-[#064e3b]">ফাস্টল্যাব ইউনানী</h1>');
+            printWindow.document.write('<p class="text-sm text-gray-600 mt-1">ঠিকানা: আফুরিয়া, হিমাইতপুর, পাবনা।</p>');
+            printWindow.document.write(`<h2 class="text-base font-bold text-gray-800 mt-2">${titleText}</h2>`);
+            printWindow.document.write('</div>');
+            printWindow.document.write(cloneSection.innerHTML);
             printWindow.document.write('</body></html>');
             printWindow.document.close();
             printWindow.focus();
@@ -316,7 +331,6 @@
             }, 500);
         }
 
-        // চাহিদা পত্র সংরক্ষণ ও লোড
         function saveNotices() {
             const n1 = document.getElementById('notice-1').value;
             const n2 = document.getElementById('notice-2').value;
@@ -338,7 +352,6 @@
             });
         }
 
-        // সরবরাহ অফিসার সংরক্ষণ ও লিস্ট
         function saveSupplyOfficer() {
             const serial = document.getElementById('officer-serial').value;
             const name = document.getElementById('officer-name').value;
@@ -414,7 +427,6 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // সরবরাহ পার্টি সংরক্ষণ বা আপডেট (ক্রমিক নং ও আইডি ঠিক রেখে এডিট করার ব্যবস্থা)
         function saveSupplyParty() {
             const editKey = document.getElementById('party-edit-key').value;
             const serial = document.getElementById('party-serial').value;
@@ -431,7 +443,6 @@
             const partyData = { serial, name, phone, due, advance };
 
             if (editKey) {
-                // আপডেট মোড: পুরনো আইডি এবং ক্রমিক নম্বর অপরিবর্তিত রেখে শুধু ডাটা আপডেট হবে
                 db.ref(`supply_parties/${editKey}`).update(partyData)
                     .then(() => {
                         alert("পার্টির তথ্য সফলভাবে আপডেট হয়েছে!");
@@ -440,7 +451,6 @@
                     })
                     .catch(err => alert("ত্রুটি: " + err.message));
             } else {
-                // নতুন এন্ট্রি মোড
                 db.ref('supply_parties').push(partyData)
                     .then((ref) => {
                         if (due > 0 || advance > 0) {
@@ -463,6 +473,7 @@
                     .catch(err => alert("ত্রুটি: " + err.message));
             }
         }
+
         function resetPartyForm() {
             document.getElementById('party-edit-key').value = '';
             document.getElementById('party-serial').value = '';
@@ -569,7 +580,6 @@
                                 tbody.appendChild(newRow);
                             });
 
-                            // সর্বমোট (Grand Total) সারি
                             const totalRow = document.createElement('tr');
                             totalRow.id = 'grand-total-row';
                             totalRow.className = "bg-gray-200 font-bold border-t-2 border-gray-400";
@@ -610,7 +620,7 @@
                 hideStatement();
             }
         }
-        // জমা এন্ট্রি ফরম
+
         function openDepositForm(key, name) {
             selectedPartyKey = key;
             document.getElementById('active-party-title').innerText = `(পার্টি: ${name})`;
@@ -653,7 +663,6 @@
                 .catch(err => alert("ত্রুটি: " + err.message));
         }
 
-        // স্টেটমেন্ট ও Dr/Cr কালার লজিক (ওপেনিং ব্যালেন্স আলাদা অবশিষ্ট ঘরে দেখানো)
         function openStatement(key, name) {
             selectedPartyKey = key;
             document.getElementById('statement-party-title').innerText = `(পার্টি: ${name})`;
@@ -670,7 +679,6 @@
                     statementList.innerHTML = '';
                     let runningBalance = initialNet;
 
-                    // প্রথমে যদি ওপেনিং ব্যালেন্স থাকে তা দেখাবে
                     if(openingDue > 0 || openingAdv > 0) {
                         let drCr = runningBalance < 0 ? "Cr" : "Dr";
                         let balanceClass = runningBalance < 0 ? "text-red-600 font-semibold" : "font-semibold";
@@ -691,7 +699,7 @@
                         snapshot.forEach(childSnap => {
                             const tKey = childSnap.key;
                             const tVal = childSnap.val();
-                            if(tVal.isOpening) return; // ডাটাবেজে পুরনো এন্ট্রি থাকলে স্কিপ করবে
+                            if(tVal.isOpening) return;
 
                             const dep = parseFloat(tVal.amount) || 0;
                             const buy = parseFloat(tVal.purchase) || 0;
@@ -725,11 +733,12 @@
         function hideStatement() {
             document.getElementById('statement-section').classList.add('hidden');
         }
+
         async function deleteTransaction(partyKey, transKey) {
-    const isConfirmed = await confirm("আপনি কি এই লেনদেনটি ডিলিট করতে চান?");
-    if (isConfirmed) {
-        db.ref(`supply_transactions/${partyKey}/${transKey}`).remove();
-    }
+            const isConfirmed = await confirm("আপনি কি এই লেনদেনটি ডিলিট করতে চান?");
+            if (isConfirmed) {
+                db.ref(`supply_transactions/${partyKey}/${transKey}`).remove();
+            }
         }
         
         function editStatementTrans(partyKey, transKey, date, desc, amount, purchase) {
@@ -742,104 +751,99 @@
             window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
         }
         
-        // ফাস্টল্যাব ইউনানী কাস্টম অ্যালার্ট ওভাররাইড
-window.alert = function(message) {
-    let modal = document.getElementById('fastlab-custom-alert');
-    if (!modal) {
-        const modalHTML = `
-        <div id="fastlab-custom-alert" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4">
-            <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden border-t-4 border-[#064e3b] transform transition-all">
-                <div class="bg-[#064e3b] text-white px-4 py-3 flex items-center gap-2.5">
-                    <div class="bg-white text-[#064e3b] p-1.5 rounded-full flex items-center justify-center">
-                        <i class="fa-solid fa-leaf text-sm"></i>
-                    </div>
-                    <div>
-                        <h4 class="font-bold text-sm leading-tight">ফাস্টল্যাব ইউনানী</h4>
-                        <p class="text-[10px] text-green-200">অফিসিয়াল নোটিশ</p>
-                    </div>
-                </div>
-                <div class="p-5 text-center">
-                    <div class="w-12 h-12 rounded-full bg-green-100 text-[#064e3b] flex items-center justify-center mx-auto mb-3 text-xl">
-                        <i class="fa-solid fa-bell"></i>
-                    </div>
-                    <p id="fastlab-alert-message" class="text-gray-800 text-sm font-medium leading-relaxed"></p>
-                </div>
-                <div class="bg-gray-50 px-4 py-3 flex justify-end border-t">
-                    <button onclick="document.getElementById('fastlab-custom-alert').remove()" class="bg-[#064e3b] hover:bg-green-900 text-white text-xs font-semibold px-6 py-2 rounded-lg shadow transition">
-                        ঠিক আছে (OK)
-                    </button>
-                </div>
-            </div>
-        </div>`;
-        document.body.insertAdjacentHTML('beforeend', modalHTML);
-        modal = document.getElementById('fastlab-custom-alert');
-    }
-    document.getElementById('fastlab-alert-message').innerText = message;
-    modal.style.display = 'flex';
-};
-
-        // ব্রাউজারের ডিফল্ট confirm() কে ফাস্টল্যাব ইউনানী কাস্টম কনফার্ম বক্সে রূপান্তর
-window.confirm = function(message) {
-    return new Promise((resolve) => {
-        let modal = document.getElementById('fastlab-custom-confirm');
-        if (!modal) {
-            const confirmHTML = `
-            <div id="fastlab-custom-confirm" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4">
-                <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden border-t-4 border-[#064e3b] transform transition-all">
-                    <div class="bg-[#064e3b] text-white px-4 py-3 flex items-center gap-2.5">
-                        <div class="bg-white text-[#064e3b] p-1.5 rounded-full flex items-center justify-center">
-                            <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+        window.alert = function(message) {
+            let modal = document.getElementById('fastlab-custom-alert');
+            if (!modal) {
+                const modalHTML = `
+                <div id="fastlab-custom-alert" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4">
+                    <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden border-t-4 border-[#064e3b] transform transition-all">
+                        <div class="bg-[#064e3b] text-white px-4 py-3 flex items-center gap-2.5">
+                            <div class="bg-white text-[#064e3b] p-1.5 rounded-full flex items-center justify-center">
+                                <i class="fa-solid fa-leaf text-sm"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-sm leading-tight">ফাস্টল্যাব ইউনানী</h4>
+                                <p class="text-[10px] text-green-200">অফিসিয়াল নোটিশ</p>
+                            </div>
                         </div>
-                        <div>
-                            <h4 class="font-bold text-sm leading-tight">ফাস্টল্যাব ইউনানী</h4>
-                            <p class="text-[10px] text-green-200">নিশ্চিতকরণ বার্তা</p>
+                        <div class="p-5 text-center">
+                            <div class="w-12 h-12 rounded-full bg-green-100 text-[#064e3b] flex items-center justify-center mx-auto mb-3 text-xl">
+                                <i class="fa-solid fa-bell"></i>
+                            </div>
+                            <p id="fastlab-alert-message" class="text-gray-800 text-sm font-medium leading-relaxed"></p>
+                        </div>
+                        <div class="bg-gray-50 px-4 py-3 flex justify-end border-t">
+                            <button onclick="document.getElementById('fastlab-custom-alert').remove()" class="bg-[#064e3b] hover:bg-green-900 text-white text-xs font-semibold px-6 py-2 rounded-lg shadow transition">
+                                ঠিক আছে (OK)
+                            </button>
                         </div>
                     </div>
-                    <div class="p-5 text-center">
-                        <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3 text-xl">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </div>
-                        <p id="fastlab-confirm-message" class="text-gray-800 text-sm font-medium leading-relaxed"></p>
-                    </div>
-                    <div class="bg-gray-50 px-4 py-3 flex justify-end gap-2 border-t">
-                        <button id="fastlab-confirm-no" class="bg-gray-300 hover:bg-gray-400 text-gray-800 text-xs font-semibold px-4 py-2 rounded-lg shadow transition">
-                            বাতিল (Cancel)
-                        </button>
-                        <button id="fastlab-confirm-yes" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-5 py-2 rounded-lg shadow transition">
-                            নিশ্চিত (OK)
-                        </button>
-                    </div>
-                </div>
-            </div>`;
-            document.body.insertAdjacentHTML('beforeend', confirmHTML);
-            modal = document.getElementById('fastlab-custom-confirm');
-        }
-        
-        document.getElementById('fastlab-confirm-message').innerText = message;
-        modal.style.display = 'flex';
-
-        const yesBtn = document.getElementById('fastlab-confirm-yes');
-        const noBtn = document.getElementById('fastlab-confirm-no');
-
-        // ইভেন্ট হ্যান্ডলার পরিষ্কার করা
-        const newYesBtn = yesBtn.cloneNode(true);
-        const newNoBtn = noBtn.cloneNode(true);
-        yesBtn.parentNode.replaceChild(newYesBtn, yesBtn);
-        noBtn.parentNode.replaceChild(newNoBtn, noBtn);
-
-        document.getElementById('fastlab-confirm-yes').onclick = function() {
-            modal.style.display = 'none';
-            resolve(true);
+                </div>`;
+                document.body.insertAdjacentHTML('beforeend', modalHTML);
+                modal = document.getElementById('fastlab-custom-alert');
+            }
+            document.getElementById('fastlab-alert-message').innerText = message;
+            modal.style.display = 'flex';
         };
 
-        document.getElementById('fastlab-confirm-no').onclick = function() {
-            modal.style.display = 'none';
-            resolve(false);
+        window.confirm = function(message) {
+            return new Promise((resolve) => {
+                let modal = document.getElementById('fastlab-custom-confirm');
+                if (!modal) {
+                    const confirmHTML = `
+                    <div id="fastlab-custom-confirm" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[9999] p-4">
+                        <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full overflow-hidden border-t-4 border-[#064e3b] transform transition-all">
+                            <div class="bg-[#064e3b] text-white px-4 py-3 flex items-center gap-2.5">
+                                <div class="bg-white text-[#064e3b] p-1.5 rounded-full flex items-center justify-center">
+                                    <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-sm leading-tight">ফাস্টল্যাব ইউনানী</h4>
+                                    <p class="text-[10px] text-green-200">নিশ্চিতকরণ বার্তা</p>
+                                </div>
+                            </div>
+                            <div class="p-5 text-center">
+                                <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3 text-xl">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </div>
+                                <p id="fastlab-confirm-message" class="text-gray-800 text-sm font-medium leading-relaxed"></p>
+                            </div>
+                            <div class="bg-gray-50 px-4 py-3 flex justify-end gap-2 border-t">
+                                <button id="fastlab-confirm-no" class="bg-gray-300 hover:bg-gray-400 text-gray-800 text-xs font-semibold px-4 py-2 rounded-lg shadow transition">
+                                    বাতিল (Cancel)
+                                </button>
+                                <button id="fastlab-confirm-yes" class="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold px-5 py-2 rounded-lg shadow transition">
+                                    নিশ্চিত (OK)
+                                </button>
+                            </div>
+                        </div>
+                    </div>`;
+                    document.body.insertAdjacentHTML('beforeend', confirmHTML);
+                    modal = document.getElementById('fastlab-custom-confirm');
+                }
+                
+                document.getElementById('fastlab-confirm-message').innerText = message;
+                modal.style.display = 'flex';
+
+                const yesBtn = document.getElementById('fastlab-confirm-yes');
+                const noBtn = document.getElementById('fastlab-confirm-no');
+
+                const newYesBtn = yesBtn.cloneNode(true);
+                const newNoBtn = noBtn.cloneNode(true);
+                yesBtn.parentNode.replaceChild(newYesBtn, yesBtn);
+                noBtn.parentNode.replaceChild(newNoBtn, noBtn);
+
+                document.getElementById('fastlab-confirm-yes').onclick = function() {
+                    modal.style.display = 'none';
+                    resolve(true);
+                };
+
+                document.getElementById('fastlab-confirm-no').onclick = function() {
+                    modal.style.display = 'none';
+                    resolve(false);
+                };
+            });
         };
-    });
-};
-        
-        
     </script>
 </body>
 </html>
