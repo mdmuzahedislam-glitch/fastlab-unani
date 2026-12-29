@@ -789,9 +789,12 @@
             // প্রিন্ট কপিতে একশন কলাম (শেষ কলাম) মুছে ফেলা
             const rows = printContent.querySelectorAll('tr');
             rows.forEach(row => {
+                if (row.children[1]) {
+                    row.children[1].remove();
+               }
                 if (row.lastElementChild) {
                     row.lastElementChild.remove();
-                }
+               }
             });
 
             const win = window.open('', '', 'height=700,width=900');
