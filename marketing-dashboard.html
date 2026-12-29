@@ -343,6 +343,22 @@
         
         // রিয়েল-টাইম সিঙ্ক ও ডাটা ক্যালকুলেশন
         function loadRealtimeMarketingData(loggedInUserId) {
+            // ০. মার্কেটিং অফিসারের তথ্য ও পদবী (title) লাইভ আপডেট
+            if (currentOfficerRef && currentOfficerCallback) {
+                currentOfficerRef.off('value', currentOfficerCallback);
+            }
+            currentOfficerRef = database.ref('marketing_officers');
+            currentOfficerCallback = (snapshot) => {
+                if (!snapshot.exists()) return;
+                snapshot.forEach((childSnap) => {
+                    const val = childSnap.val();
+                    if (val && val.userId && String(val.userId).trim() === String(loggedInUserId).trim()) {
+                        setProfileData(val.name, val.phone, val.area, val.role, val.title);
+                    }
+                });
+            };
+            currentOfficerRef.on('value', currentOfficerCallback);
+
             database.ref('fastlab_marketing_data/notices').on('value', (snapshot) => {
                 const data = snapshot.val();
                 const noticeUl = document.getElementById('notice-list');
@@ -435,6 +451,9 @@
                                 </tr>`;
                         }
                     });
+                }
+            });
+        }
 
                     // সর্বমোট (Total) রো যোগ করা
                     if (count > 0) {
