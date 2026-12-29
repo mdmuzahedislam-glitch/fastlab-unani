@@ -312,6 +312,7 @@
         };
 
         // ১. মার্কেটিং অফিসার সংরক্ষণ ও এডিট
+        let editingOfficerKey = null;
         function saveMarketingOfficer() {
             const name = document.getElementById('officer-name').value;
             const title = document.getElementById('title').value;
@@ -324,19 +325,24 @@
                 alert("নাম এবং ইউজার আইডি দিন!");
                 return;
             }
+            const officerData = { name, title, phone, area, userId, pass };
+    const req = editingOfficerKey
+        ? db.ref('marketing_officers/' + editingOfficerKey).update(officerData)
+        : db.ref('marketing_officers').push(officerData);
 
-            db.ref('marketing_officers').push({ name, title, phone, area, userId, pass })
-                .then(() => {
-                    alert("মার্কেটিং অফিসার সফলভাবে সংরক্ষিত হয়েছে!");
-                    document.getElementById('officer-name').value = '';
-                    document.getElementById('title').value = '';
-                    document.getElementById('officer-phone').value = '';
-                    document.getElementById('officer-area').value = '';
-                    document.getElementById('officer-id').value = '';
-                    document.getElementById('officer-pass').value = '';
-                    loadOfficerDropdown();
-                });
-        }
+    req.then(() => {
+        alert(editingOfficerKey ? "অফিসারের তথ্য আপডেট হয়েছে!" : "মার্কেটিং অফিসার সফলভাবে সংরক্ষিত হয়েছে!");
+        editingOfficerKey = null;
+        document.getElementById('officer-name').value = '';
+        document.getElementById('title').value = '';
+        document.getElementById('officer-phone').value = '';
+        document.getElementById('officer-area').value = '';
+        document.getElementById('officer-id').value = '';
+        document.getElementById('officer-pass').value = '';
+        loadOfficerDropdown();
+    });
+}
+           
 
         function loadMarketingOfficers() {
             const tbody = document.getElementById('marketing-officer-list');
@@ -372,14 +378,13 @@
             db.ref('marketing_officers/' + key).once('value', snapshot => {
                 const data = snapshot.val();
                 if(data) {
+                    editingOfficerKey = key;
                     document.getElementById('officer-name').value = data.name || '';
                     document.getElementById('title').value = data.title || '';
                     document.getElementById('officer-phone').value = data.phone || '';
                     document.getElementById('officer-area').value = data.area || '';
                     document.getElementById('officer-id').value = data.userId || '';
                     document.getElementById('officer-pass').value = data.pass || '';
-
-                    db.ref('marketing_officers/' + key).remove();
                     alert("অফিসারের তথ্য ফর্মে লোড করা হয়েছে। পরিবর্তন করে আবার 'অফিসার সংরক্ষণ করুন' এ ক্লিক করুন।");
                 }
             });
