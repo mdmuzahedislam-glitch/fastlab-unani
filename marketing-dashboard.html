@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap');
-        body { font-family: 'SolaimanLipi','Inter', sans-serif; background-color: #f0fdf4; }
+        body { font-family: 'Hind Siliguri', 'SolaimanLipi', 'Inter', sans-serif; background-color: #f0fdf4; }
         .forest-green { background-color: #064e3b; }
         .forest-green-text { color: #064e3b; }
         .forest-green-border { border-color: #064e3b; }
@@ -187,7 +187,8 @@
                         </table>
                     </div>
                 </div>
-                <!-- Statement Panel (Hidden by default, no empty gap) -->
+
+                <!-- Statement Panel -->
                 <section id="statement-panel" class="hidden bg-white p-6 rounded-xl shadow-lg border-t-4 forest-green-border">
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b pb-3 gap-2">
                         <div>
@@ -257,6 +258,12 @@
         }
         const database = firebase.database();
 
+        let currentLoggedInUserId = null;
+        let currentOfficerRef = null;
+        let currentOfficerCallback = null;
+        let noticesRef = null;
+        let partiesRef = null;
+
         function togglePassword() {
             const passwordInput = document.getElementById('password');
             const eyeIcon = document.getElementById('eye-icon');
@@ -272,7 +279,7 @@
         }
 
         function toggleMenu() {
-            var menu = document.getElementById("dropdownMenu");
+            const menu = document.getElementById("dropdownMenu");
             menu.classList.toggle('hidden');
         }
 
@@ -282,13 +289,13 @@
             const inputPass = document.getElementById('password').value.trim();
             const errorAlert = document.getElementById('error-alert');
 
-            let matchedOfficer = null;
-
             database.ref('marketing_officers').once('value', snapshot => {
+                let matchedOfficer = null;
+
                 if (snapshot.exists()) {
                     snapshot.forEach(childSnap => {
-                        const val = childSnap.val();
-                        if (val.userId && val.userId.trim() === inputId && val.pass && val.pass.trim() === inputPass) {
+                        const val = childSnap.val() || {};
+                        if (val.userId && String(val.userId).trim() === inputId && val.pass && String(val.pass).trim() === inputPass) {
                             matchedOfficer = val;
                         }
                     });
@@ -296,22 +303,29 @@
 
                 if (matchedOfficer) {
                     errorAlert.classList.add('hidden');
-                    setProfileData(matchedOfficer.name, matchedOfficer.phone, matchedOfficer.area, matchedOfficer.role);
-                    
+                    currentLoggedInUserId = inputId;
+                    setProfileData(
+                        matchedOfficer.name,
+                        matchedOfficer.phone,
+                        matchedOfficer.area,
+                        matchedOfficer.role,
+                        matchedOfficer.title
+                    );
+
                     document.getElementById('login-section').classList.add('hidden');
                     document.getElementById('dashboard-section').classList.remove('hidden');
                     document.getElementById('dashboard-section').classList.add('flex');
-                    
+
                     loadRealtimeMarketingData(inputId);
                 } else {
                     errorAlert.classList.remove('hidden');
                     document.getElementById('error-text').innerText = "ভুল ইউজার আইডি বা পাসওয়ার্ড! সঠিক তথ্য দিন।";
                 }
+            }, (err) => {
+                errorAlert.classList.remove('hidden');
+                document.getElementById('error-text').innerText = "ডেটাবেজ সংযোগে সমস্যা হয়েছে: " + err.message;
             });
         }
-
-        let currentOfficerRef = null;
-        let currentOfficerCallback = null;
 
         function setProfileData(name, phone, area, role, title) {
             const officerTitle = (title && String(title).trim())
@@ -322,16 +336,31 @@
             document.getElementById('profile-role').innerText = officerTitle;
             document.getElementById('top-profile-name').innerText = (name || "অফিসার") + " | " + officerTitle;
             document.getElementById('profile-phone').innerHTML = `<i class="fa-solid fa-phone"></i> ${phone || '-'}`;
-            document.getElementById('profile-area').innerHTML = `<i class="fa-solid fa-location-dot"></i> মার্কেটিং এরিয়া: ${area || '-'}`;
+            document.getElementById('profile-area').innerHTML = `<i class="fa-solid fa-location-dot"></i> মার্কেটিং এরিয়া: ${area || '-'}`;
+        }
+
+        function detachRealtimeListeners() {
+            if (currentOfficerRef && currentOfficerCallback) {
+                currentOfficerRef.off('value', currentOfficerCallback);
+            }
+            currentOfficerRef = null;
+            currentOfficerCallback = null;
+
+            if (noticesRef) {
+                noticesRef.off('value');
+                noticesRef = null;
+            }
+            if (partiesRef) {
+                partiesRef.off('value');
+                partiesRef = null;
+            }
         }
 
         function handleLogout() {
-            if (currentOfficerRef && currentOfficerCallback) {
-                currentOfficerRef.off('value', currentOfficerCallback);
-                currentOfficerRef = null;
-                currentOfficerCallback = null;
-            }
+            detachRealtimeListeners();
+            currentLoggedInUserId = null;
 
+            document.getElementById('dropdownMenu').classList.add('hidden');
             document.getElementById('dashboard-section').classList.add('hidden');
             document.getElementById('dashboard-section').classList.remove('flex');
             document.getElementById('login-section').classList.remove('hidden');
@@ -340,26 +369,27 @@
             document.getElementById('error-alert').classList.add('hidden');
             closeStatementPanel();
         }
-        
+
         // রিয়েল-টাইম সিঙ্ক ও ডাটা ক্যালকুলেশন
         function loadRealtimeMarketingData(loggedInUserId) {
+            detachRealtimeListeners();
+
             // ০. মার্কেটিং অফিসারের তথ্য ও পদবী (title) লাইভ আপডেট
-            if (currentOfficerRef && currentOfficerCallback) {
-                currentOfficerRef.off('value', currentOfficerCallback);
-            }
             currentOfficerRef = database.ref('marketing_officers');
             currentOfficerCallback = (snapshot) => {
-                if (!snapshot.exists()) return;
+                if (!snapshot.exists() || !loggedInUserId) return;
                 snapshot.forEach((childSnap) => {
-                    const val = childSnap.val();
-                    if (val && val.userId && String(val.userId).trim() === String(loggedInUserId).trim()) {
+                    const val = childSnap.val() || {};
+                    if (val.userId && String(val.userId).trim() === String(loggedInUserId).trim()) {
                         setProfileData(val.name, val.phone, val.area, val.role, val.title);
                     }
                 });
             };
             currentOfficerRef.on('value', currentOfficerCallback);
 
-            database.ref('fastlab_marketing_data/notices').on('value', (snapshot) => {
+            // ১. নোটিশ বোর্ড লাইভ আপডেট
+            noticesRef = database.ref('fastlab_marketing_data/notices');
+            noticesRef.on('value', (snapshot) => {
                 const data = snapshot.val();
                 const noticeUl = document.getElementById('notice-list');
                 if (noticeUl) {
@@ -380,7 +410,9 @@
                 }
             });
 
-            database.ref('marketing_parties').on('value', (snapshot) => {
+            // ২. ডিপো/ডিলার পার্টি লিস্ট ও হিসাব
+            partiesRef = database.ref('marketing_parties');
+            partiesRef.on('value', (snapshot) => {
                 const tbody = document.getElementById('party-list-body');
                 tbody.innerHTML = '';
                 let count = 0;
@@ -393,9 +425,9 @@
                 if (snapshot.exists()) {
                     snapshot.forEach(childSnap => {
                         const partyKey = childSnap.key;
-                        const data = childSnap.val();
+                        const data = childSnap.val() || {};
 
-                        if (!data.assignedOfficer || data.assignedOfficer === loggedInUserId) {
+                        if (!data.assignedOfficer || String(data.assignedOfficer).trim() === String(loggedInUserId).trim()) {
                             count++;
 
                             let totalDeposit = parseFloat(data.openingDeposit || 0);
@@ -444,18 +476,14 @@
                                     <td class="p-3 border text-red-600 font-semibold">${dueAmount > 0 ? '৳ ' + dueAmount.toLocaleString('en-IN') : '৳ 0'}</td>
                                     <td class="p-3 border text-green-600 font-semibold">${advanceAmount > 0 ? '৳ ' + advanceAmount.toLocaleString('en-IN') : '৳ 0'}</td>
                                     <td class="p-3 border text-center">
-                                        <button onclick="viewPartyStatement('${partyKey}', '${data.name || ''}', '${data.phone || ''}')" class="bg-blue-600 text-white px-2.5 py-1 rounded text-xs hover:bg-blue-700 shadow flex items-center justify-center gap-1 mx-auto">
+                                        <button onclick="viewPartyStatement('${partyKey}', '${(data.name || '').replace(/'/g, "\\'")}', '${(data.phone || '').replace(/'/g, "\\'")}')" class="bg-blue-600 text-white px-2.5 py-1 rounded text-xs hover:bg-blue-700 shadow flex items-center justify-center gap-1 mx-auto">
                                             <i class="fa-solid fa-eye"></i> স্টেটমেন্ট
                                         </button>
                                     </td>
                                 </tr>`;
                         }
                     });
-                }
-            });
-        }
 
-                    // সর্বমোট (Total) রো যোগ করা
                     if (count > 0) {
                         tbody.innerHTML += `
                             <tr class="bg-green-50 font-bold text-xs">
@@ -480,7 +508,7 @@
             const titleEl = document.getElementById('statement-party-title');
             const tbody = document.getElementById('statement-tbody');
 
-            titleEl.innerText = `পার্টি: ${partyName} (${partyPhone || 'নম্বও নেই'})`;
+            titleEl.innerText = `পার্টি: ${partyName} (${partyPhone || 'নম্বর নেই'})`;
             panel.classList.remove('hidden');
             panel.scrollIntoView({ behavior: 'smooth' });
 
@@ -548,9 +576,9 @@
 
         function printPartyList() {
             const table = document.getElementById('marketing-party-list').closest('table');
-            if(!table) return;
+            if (!table) return;
             const printContent = table.cloneNode(true);
-            
+
             const rows = printContent.querySelectorAll('tr');
             rows.forEach(row => {
                 if (row.lastElementChild) {
@@ -563,17 +591,18 @@
             win.document.write('<style>body{font-family:sans-serif;padding:20px;text-align:center;} table{width:100%;border-collapse:collapse;margin-top:15px;text-align:left;} th, td{border:1px solid #ddd;padding:8px;font-size:12px;} th{background-color:#f3f4f6;}</style>');
             win.document.write('</head><body>');
             win.document.write('<h1 style="margin:0;font-size:22px;color:#064e3b;">ফাস্টল্যাব ইউনানী</h1>');
-            win.document.write('<p style="margin:4px 0 12px 0;font-size:13px;color:#555;">ঠিকানা: আফুরিয়া,হিমাইতপুর, পাবনা。</p>');
+            win.document.write('<p style="margin:4px 0 12px 0;font-size:13px;color:#555;">ঠিকানা: আফুরিয়া,হিমাইতপুর, পাবনা।</p>');
             win.document.write('<h2 style="font-size:16px;color:#333;border-bottom:2px solid #333;padding-bottom:5px;display:inline-block;margin-bottom:15px;">ডিপো/ডিলার পার্টি লিস্ট ও হিসাব</h2>');
             win.document.write(printContent.outerHTML);
             win.document.write('</body></html>');
             win.document.close();
             win.print();
         }
+
         function exportPartyExcel() {
             let csv = [];
             const table = document.getElementById('marketing-party-list').closest('table');
-            if(!table) return;
+            if (!table) return;
             const rows = table.querySelectorAll('tr');
 
             rows.forEach((row) => {
@@ -596,9 +625,9 @@
 
         function printStatement() {
             const table = document.getElementById('statement-tbody').closest('table');
-            if(!table) return;
+            if (!table) return;
             const printContent = table.cloneNode(true);
-            
+
             const rows = printContent.querySelectorAll('tr');
             rows.forEach(row => {
                 if (row.lastElementChild) {
@@ -613,7 +642,7 @@
             win.document.write('<style>body{font-family:sans-serif;padding:20px;text-align:center;} table{width:100%;border-collapse:collapse;margin-top:15px;text-align:left;} th, td{border:1px solid #ddd;padding:8px;font-size:12px;} th{background-color:#f3f4f6;}</style>');
             win.document.write('</head><body>');
             win.document.write('<h1 style="margin:0;font-size:22px;color:#064e3b;">ফাস্টল্যাব ইউনানী</h1>');
-            win.document.write('<p style="margin:4px 0 12px 0;font-size:13px;color:#555;">ঠিকানা: আফুরিয়া,হিমাইতপুর, পাবনা。</p>');
+            win.document.write('<p style="margin:4px 0 12px 0;font-size:13px;color:#555;">ঠিকানা: আফুরিয়া,হিমাইতপুর, পাবনা।</p>');
             win.document.write(`<h2 style="font-size:16px;color:#1e3a8a;margin-bottom:5px;">পার্টি স্টেটমেন্ট রিপোর্ট</h2>`);
             win.document.write(`<p style="font-size:13px;margin-bottom:15px;"><strong>${partyTitle}</strong></p>`);
             win.document.write(printContent.outerHTML);
@@ -625,7 +654,7 @@
         function exportStatementExcel() {
             let csv = [];
             const table = document.getElementById('statement-tbody').closest('table');
-            if(!table) return;
+            if (!table) return;
             const rows = table.querySelectorAll('tr');
 
             rows.forEach(row => {
