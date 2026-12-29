@@ -18,7 +18,7 @@
 <body class="bg-gray-50 flex flex-col min-h-screen">
 
     <!-- Login Section -->
-    <div id="login-section" class="min-h-screen flex items-center justify-center p-4 bg-cover bg-center absolute inset-0 z-50" style="background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1200&q=80')">
+    <div id="login-section" class="min-h-screen flex items-center justify-center p-4 bg-cover bg-center fixed inset-0 z-50" style="background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=1200&q=80')">
         <div class="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full border-t-4 forest-green-border relative">
             <div class="text-center mb-6">
                 <div class="inline-block p-3 bg-green-100 rounded-full text-green-800 mb-2">
@@ -31,7 +31,6 @@
                 </div>
             </div>
 
-            <!-- Error Alert -->
             <div id="error-alert" class="hidden mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-sm flex items-center gap-2">
                 <i class="fa-solid fa-triangle-exclamation text-lg"></i>
                 <span id="error-text">ভুল ইউজার আইডি বা পাসওয়ার্ড! সঠিক তথ্য দিন।</span>
@@ -279,8 +278,7 @@
         }
 
         function toggleMenu() {
-            const menu = document.getElementById("dropdownMenu");
-            menu.classList.toggle('hidden');
+            document.getElementById("dropdownMenu").classList.toggle('hidden');
         }
 
         function handleLogin(event) {
@@ -304,13 +302,7 @@
                 if (matchedOfficer) {
                     errorAlert.classList.add('hidden');
                     currentLoggedInUserId = inputId;
-                    setProfileData(
-                        matchedOfficer.name,
-                        matchedOfficer.phone,
-                        matchedOfficer.area,
-                        matchedOfficer.role,
-                        matchedOfficer.title
-                    );
+                    setProfileData(matchedOfficer.name, matchedOfficer.phone, matchedOfficer.area, matchedOfficer.role, matchedOfficer.title);
 
                     document.getElementById('login-section').classList.add('hidden');
                     document.getElementById('dashboard-section').classList.remove('hidden');
@@ -370,11 +362,9 @@
             closeStatementPanel();
         }
 
-        // রিয়েল-টাইম সিঙ্ক ও ডাটা ক্যালকুলেশন
         function loadRealtimeMarketingData(loggedInUserId) {
             detachRealtimeListeners();
 
-            // ০. মার্কেটিং অফিসারের তথ্য ও পদবী (title) লাইভ আপডেট
             currentOfficerRef = database.ref('marketing_officers');
             currentOfficerCallback = (snapshot) => {
                 if (!snapshot.exists() || !loggedInUserId) return;
@@ -387,30 +377,27 @@
             };
             currentOfficerRef.on('value', currentOfficerCallback);
 
-            // ১. নোটিশ বোর্ড লাইভ আপডেট
             noticesRef = database.ref('fastlab_marketing_data/notices');
             noticesRef.on('value', (snapshot) => {
                 const data = snapshot.val();
                 const noticeUl = document.getElementById('notice-list');
-                if (noticeUl) {
-                    noticeUl.innerHTML = '';
-                    if (data && (data.n1 || data.n2 || data.n3)) {
-                        [data.n1, data.n2, data.n3].forEach(noticeText => {
-                            if (noticeText && noticeText.trim() !== '') {
-                                noticeUl.innerHTML += `
-                                    <li class="flex items-start gap-2">
-                                        <i class="fa-solid fa-circle-dot text-green-700 mt-0.5"></i>
-                                        <span>${noticeText}</span>
-                                    </li>`;
-                            }
-                        });
-                    } else {
-                        noticeUl.innerHTML = '<li>কোনো নোটিশ নেই</li>';
-                    }
+                if (!noticeUl) return;
+                noticeUl.innerHTML = '';
+                if (data && (data.n1 || data.n2 || data.n3)) {
+                    [data.n1, data.n2, data.n3].forEach(noticeText => {
+                        if (noticeText && noticeText.trim() !== '') {
+                            noticeUl.innerHTML += `
+                                <li class="flex items-start gap-2">
+                                    <i class="fa-solid fa-circle-dot text-green-700 mt-0.5"></i>
+                                    <span>${noticeText}</span>
+                                </li>`;
+                        }
+                    });
+                } else {
+                    noticeUl.innerHTML = '<li>কোনো নোটিশ নেই</li>';
                 }
             });
 
-            // ২. ডিপো/ডিলার পার্টি লিস্ট ও হিসাব
             partiesRef = database.ref('marketing_parties');
             partiesRef.on('value', (snapshot) => {
                 const tbody = document.getElementById('party-list-body');
@@ -458,8 +445,8 @@
                                 });
                             }
 
-                            let dueAmount = (balanceType === 'Dr') ? balance : 0;
-                            let advanceAmount = (balanceType === 'Cr') ? balance : 0;
+                            const dueAmount = (balanceType === 'Dr') ? balance : 0;
+                            const advanceAmount = (balanceType === 'Cr') ? balance : 0;
 
                             grandTotalDeposit += totalDeposit;
                             grandTotalPurchase += totalPurchase;
@@ -515,7 +502,6 @@
             database.ref(`marketing_parties/${partyKey}`).once('value', snapshot => {
                 const data = snapshot.val();
                 tbody.innerHTML = '';
-
                 if (!data) return;
 
                 let runningBalance = parseFloat(data.openingBalance || 0);
@@ -533,7 +519,7 @@
                     </tr>`;
 
                 if (data.transactions) {
-                    Object.entries(data.transactions).forEach(([txnKey, txn]) => {
+                    Object.values(data.transactions).forEach(txn => {
                         const dep = parseFloat(txn.deposit || 0);
                         const pur = parseFloat(txn.sale || 0);
 
@@ -578,21 +564,13 @@
             const table = document.getElementById('marketing-party-list').closest('table');
             if (!table) return;
             const printContent = table.cloneNode(true);
-
-            const rows = printContent.querySelectorAll('tr');
-            rows.forEach(row => {
-                if (row.lastElementChild) {
-                    row.lastElementChild.remove();
-                }
+            printContent.querySelectorAll('tr').forEach(row => {
+                if (row.lastElementChild) row.lastElementChild.remove();
             });
 
             const win = window.open('', '', 'height=700,width=900');
-            win.document.write('<html><head><title>পার্টি লিস্ট স্টেটমেন্ট</title>');
-            win.document.write('<style>body{font-family:sans-serif;padding:20px;text-align:center;} table{width:100%;border-collapse:collapse;margin-top:15px;text-align:left;} th, td{border:1px solid #ddd;padding:8px;font-size:12px;} th{background-color:#f3f4f6;}</style>');
-            win.document.write('</head><body>');
-            win.document.write('<h1 style="margin:0;font-size:22px;color:#064e3b;">ফাস্টল্যাব ইউনানী</h1>');
-            win.document.write('<p style="margin:4px 0 12px 0;font-size:13px;color:#555;">ঠিকানা: আফুরিয়া,হিমাইতপুর, পাবনা।</p>');
-            win.document.write('<h2 style="font-size:16px;color:#333;border-bottom:2px solid #333;padding-bottom:5px;display:inline-block;margin-bottom:15px;">ডিপো/ডিলার পার্টি লিস্ট ও হিসাব</h2>');
+            win.document.write('<html><head><title>পার্টি লিস্ট স্টেটমেন্ট</title><style>body{font-family:sans-serif;padding:20px;text-align:center;} table{width:100%;border-collapse:collapse;margin-top:15px;text-align:left;} th, td{border:1px solid #ddd;padding:8px;font-size:12px;} th{background-color:#f3f4f6;}</style></head><body>');
+            win.document.write('<h1 style="margin:0;font-size:22px;color:#064e3b;">ফাস্টল্যাব ইউনানী</h1><p style="margin:4px 0 12px 0;font-size:13px;color:#555;">ঠিকানা: আফুরিয়া,হিমাইতপুর, পাবনা।</p>');
             win.document.write(printContent.outerHTML);
             win.document.write('</body></html>');
             win.document.close();
@@ -600,14 +578,12 @@
         }
 
         function exportPartyExcel() {
-            let csv = [];
             const table = document.getElementById('marketing-party-list').closest('table');
             if (!table) return;
-            const rows = table.querySelectorAll('tr');
-
-            rows.forEach((row) => {
+            const csv = [];
+            table.querySelectorAll('tr').forEach(row => {
                 const cols = row.querySelectorAll('td, th');
-                let data = [];
+                const data = [];
                 for (let i = 0; i < cols.length - 1; i++) {
                     data.push('"' + cols[i].innerText.replace(/(\r\n|\n|\r)/gm, "").trim() + '"');
                 }
@@ -627,24 +603,14 @@
             const table = document.getElementById('statement-tbody').closest('table');
             if (!table) return;
             const printContent = table.cloneNode(true);
-
-            const rows = printContent.querySelectorAll('tr');
-            rows.forEach(row => {
-                if (row.lastElementChild) {
-                    row.lastElementChild.remove();
-                }
+            printContent.querySelectorAll('tr').forEach(row => {
+                if (row.lastElementChild) row.lastElementChild.remove();
             });
 
-            const partyTitleEl = document.getElementById('statement-party-title');
-            const partyTitle = partyTitleEl ? partyTitleEl.innerText : '';
+            const partyTitle = document.getElementById('statement-party-title')?.innerText || '';
             const win = window.open('', '', 'height=700,width=900');
-            win.document.write('<html><head><title>পার্টি স্টেটমেন্ট</title>');
-            win.document.write('<style>body{font-family:sans-serif;padding:20px;text-align:center;} table{width:100%;border-collapse:collapse;margin-top:15px;text-align:left;} th, td{border:1px solid #ddd;padding:8px;font-size:12px;} th{background-color:#f3f4f6;}</style>');
-            win.document.write('</head><body>');
-            win.document.write('<h1 style="margin:0;font-size:22px;color:#064e3b;">ফাস্টল্যাব ইউনানী</h1>');
-            win.document.write('<p style="margin:4px 0 12px 0;font-size:13px;color:#555;">ঠিকানা: আফুরিয়া,হিমাইতপুর, পাবনা।</p>');
-            win.document.write(`<h2 style="font-size:16px;color:#1e3a8a;margin-bottom:5px;">পার্টি স্টেটমেন্ট রিপোর্ট</h2>`);
-            win.document.write(`<p style="font-size:13px;margin-bottom:15px;"><strong>${partyTitle}</strong></p>`);
+            win.document.write('<html><head><title>পার্টি স্টেটমেন্ট</title><style>body{font-family:sans-serif;padding:20px;text-align:center;} table{width:100%;border-collapse:collapse;margin-top:15px;text-align:left;} th, td{border:1px solid #ddd;padding:8px;font-size:12px;} th{background-color:#f3f4f6;}</style></head><body>');
+            win.document.write(`<h1 style="margin:0;font-size:22px;color:#064e3b;">ফাস্টল্যাব ইউনানী</h1><p style="font-size:13px;"><strong>${partyTitle}</strong></p>`);
             win.document.write(printContent.outerHTML);
             win.document.write('</body></html>');
             win.document.close();
@@ -652,14 +618,12 @@
         }
 
         function exportStatementExcel() {
-            let csv = [];
             const table = document.getElementById('statement-tbody').closest('table');
             if (!table) return;
-            const rows = table.querySelectorAll('tr');
-
-            rows.forEach(row => {
+            const csv = [];
+            table.querySelectorAll('tr').forEach(row => {
                 const cols = row.querySelectorAll('td, th');
-                let data = [];
+                const data = [];
                 for (let i = 0; i < cols.length - 1; i++) {
                     data.push('"' + cols[i].innerText.replace(/(\r\n|\n|\r)/gm, "").trim() + '"');
                 }
