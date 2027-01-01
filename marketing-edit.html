@@ -547,7 +547,14 @@
             let totalAdvance = 0;
             let count = 0;
 
-            Object.entries(allPartiesData).forEach(([key, data]) => {
+            const sortedEntries = Object.entries(allPartiesData).sort((a, b) => {
+                const sA = parseFloat(a[1].serial);
+                const sB = parseFloat(b[1].serial);
+                if (!isNaN(sA) && !isNaN(sB)) return sA - sB;
+                return String(a[1].serial || '').localeCompare(String(b[1].serial || ''));
+            });
+
+            sortedEntries.forEach(([key, data]) => {
                 let initDep = parseFloat(data.initDeposit !== undefined ? data.initDeposit : data.deposit) || 0;
                 let initPur = parseFloat(data.initPurchase !== undefined ? data.initPurchase : data.purchase) || 0;
                 let initDue = parseFloat(data.initDue !== undefined ? data.initDue : data.due) || 0;
