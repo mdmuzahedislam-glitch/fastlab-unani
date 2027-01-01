@@ -596,9 +596,10 @@
                             }
                         }
 
-                        let desc = txn.description || 'লেনদেন';
-                        if (dep > 0) desc = `জমা ক্যাশ (${txn.description || ''})`;
-                        if (pur > 0) desc = `পণ্য বিক্রয় (${txn.description || ''})`;
+                        const rawDesc = (txn.desc || txn.description || '').trim();
+                              let desc = rawDesc || 'লেনদেন';
+                              if (dep > 0) desc = rawDesc ? `জমা ক্যাশ (${rawDesc})` : 'জমা ক্যাশ';
+                              if (pur > 0) desc = rawDesc ? `পণ্য বিক্রয় (${rawDesc})` : 'পণ্য বিক্রয়';
 
                         tbody.innerHTML += `
                             <tr class="hover:bg-gray-50">
