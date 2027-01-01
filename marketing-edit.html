@@ -273,19 +273,28 @@
         </section>
         
         <!-- ৬. নোটিশ বোর্ড এডিট প্যানেল -->
-        <section class="bg-white p-6 rounded-xl shadow-md border-t-4 border-emerald-800">
-            <h2 class="text-base font-bold forest-green-text mb-4 flex items-center gap-2">
-                <i class="fa-solid fa-bullhorn"></i> নোটিশ বোর্ড এডিট করুন
-            </h2>
-            <div class="space-y-3 mb-4">
-                <input type="text" id="notice-1" placeholder="নোটিশ ১..." class="w-full border p-2.5 rounded-lg text-sm">
-                <input type="text" id="notice-2" placeholder="নোটিশ ২..." class="w-full border p-2.5 rounded-lg text-sm">
-                <input type="text" id="notice-3" placeholder="নোটিশ ৩..." class="w-full border p-2.5 rounded-lg text-sm">
-            </div>
-            <button onclick="saveNotices()" class="forest-green text-white px-5 py-2 rounded font-bold hover:bg-green-900 text-sm shadow">নোটিশ সংরক্ষণ</button>
-        </section>
-    </main>
+<section class="bg-white p-6 rounded-xl shadow-md border-t-4 border-emerald-800">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <h2 class="text-base font-bold forest-green-text flex items-center gap-2">
+            <i class="fa-solid fa-bullhorn"></i> নোটিশ বোর্ড এডিট করুন
+        </h2>
+        <select id="notice-officer-select" onchange="loadNoticesForSelectedOfficer()"
+                class="border rounded-lg px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-700">
+            <option value="ALL">সকল অফিসার (সাধারণ নোটিশ)</option>
+        </select>
+    </div>
 
+    <div class="space-y-3 mb-4">
+        <input type="text" id="notice-1" placeholder="নোটিশ ১..." class="w-full border p-2.5 rounded-lg text-sm">
+        <input type="text" id="notice-2" placeholder="নোটিশ ২..." class="w-full border p-2.5 rounded-lg text-sm">
+        <input type="text" id="notice-3" placeholder="নোটিশ ৩..." class="w-full border p-2.5 rounded-lg text-sm">
+    </div>
+
+    <button onclick="saveNotices()" class="forest-green text-white px-5 py-2 rounded font-bold hover:bg-green-900 text-sm shadow">
+        নোটিশ সংরক্ষণ
+    </button>
+</section>
+</main>
     <!-- Footer -->
     <footer class="mt-12 bg-white border-t py-4 text-center text-xs text-gray-500">
         © ২০২৬ - ফাস্টল্যাব ইউনানী | সকল স্বত্ব সংরক্ষিত
@@ -801,30 +810,71 @@
             }
         }
 
-        // নোটিশ সংরক্ষণ ও লোড করা
-        function saveNotices() {
-            const n1 = document.getElementById('notice-1').value;
-            const n2 = document.getElementById('notice-2').value;
-            const n3 = document.getElementById('notice-3').value;
+       // নোটিশ সংরক্ষণ ও লোড করা (সাধারণ + অফিসার-ভিত্তিক)
+          let activeNoticeRef = null;
 
-            db.ref('fastlab_marketing_data/notices').set({ n1, n2, n3 })
-                .then(() => {
-                    alert("নোটিশ সফলভাবে সংরক্ষিত হয়েছে!");
-                });
+          function getNoticeRef(officerId) {
+          if (!officerId || officerId === 'ALL') {
+          return db.ref('fastlab_marketing_data/notices');
         }
+         return db.ref('fastlab_marketing_data/officer_notices/' + String(officerId).trim());
+     }
 
-        function loadNoticesAndAdvices() {
-            const noticeRef = db.ref('fastlab_marketing_data/notices');
-            noticeRef.off('value');
-            noticeRef.on('value', snap => {
-                const d = snap.val();
-                if (d) {
-                    if (document.getElementById('notice-1')) document.getElementById('notice-1').value = d.n1 || '';
-                    if (document.getElementById('notice-2')) document.getElementById('notice-2').value = d.n2 || '';
-                    if (document.getElementById('notice-3')) document.getElementById('notice-3').value = d.n3 || '';
+    function populateNoticeOfficerDropdown() {
+    const select = document.getElementById('notice-officer-select');
+    if (!select) return;
+
+    const prevVal = select.value || 'ALL';
+    select.innerHTML = '<option value="ALL">সকল অফিসার (সাধারণ নোটিশ)</option>';
+
+    db.ref('marketing_officers').once('value', snap => {
+        if (snap.exists()) {
+            snap.forEach(child => {
+                const d = child.val() || {};
+                if (d.userId) {
+                    const opt = document.createElement('option');
+                    opt.value = String(d.userId).trim();
+                    opt.textContent = `${d.name || d.userId} (${d.userId})`;
+                    select.appendChild(opt);
                 }
             });
         }
+        select.value = prevVal;
+        loadNoticesAndAdvices();
+    });
+}
+
+function saveNotices() {
+    const officerId = document.getElementById('notice-officer-select')?.value || 'ALL';
+    const n1 = document.getElementById('notice-1').value.trim();
+    const n2 = document.getElementById('notice-2').value.trim();
+    const n3 = document.getElementById('notice-3').value.trim();
+
+    getNoticeRef(officerId).set({ n1, n2, n3 })
+        .then(() => {
+            alert(officerId === 'ALL'
+                ? "সকল অফিসারের সাধারণ নোটিশ সফলভাবে সংরক্ষিত হয়েছে!"
+                : `${officerId}-এর নোটিশ সফলভাবে সংরক্ষিত হয়েছে!`);
+        })
+        .catch(err => alert("নোটিশ সংরক্ষণে সমস্যা হয়েছে: " + err.message));
+}
+
+function loadNoticesAndAdvices() {
+    const officerId = document.getElementById('notice-officer-select')?.value || 'ALL';
+    const noticeRef = getNoticeRef(officerId);
+
+    if (activeNoticeRef) {
+        activeNoticeRef.off('value');
+    }
+    activeNoticeRef = noticeRef;
+
+    noticeRef.on('value', snap => {
+        const d = snap.val() || {};
+        if (document.getElementById('notice-1')) document.getElementById('notice-1').value = d.n1 || '';
+        if (document.getElementById('notice-2')) document.getElementById('notice-2').value = d.n2 || '';
+        if (document.getElementById('notice-3')) document.getElementById('notice-3').value = d.n3 || '';
+    });
+}
 
         // প্রিন্ট ও এক্সেল ফাংশনসমূহ
         function printPartyList() {
