@@ -526,107 +526,113 @@
         }
 
         function renderMarketingParties() {
-            const filterEl = document.getElementById('filter-officer');
-            const searchEl = document.getElementById('party-search');
-            const selectedOfficer = filterEl ? filterEl.value : 'ALL';
-            const searchQuery = searchEl ? searchEl.value.trim().toLowerCase() : '';
+    const filterEl = document.getElementById('filter-officer');
+    const searchEl = document.getElementById('party-search');
+    const selectedOfficer = filterEl ? filterEl.value : 'ALL';
+    const searchQuery = searchEl ? searchEl.value.trim().toLowerCase() : '';
 
-            const tbody = document.getElementById('marketing-party-list');
-            const tfoot = document.getElementById('party-list-footer');
-            const sumDepEl = document.getElementById('sum-total-deposit');
-            const sumPurEl = document.getElementById('sum-total-purchase');
-            const sumDueEl = document.getElementById('sum-total-due');
-            const sumAdvEl = document.getElementById('sum-total-advance');
+    const tbody = document.getElementById('marketing-party-list');
+    const tfoot = document.getElementById('party-list-footer');
+    const sumDepEl = document.getElementById('sum-total-deposit');
+    const sumPurEl = document.getElementById('sum-total-purchase');
+    const sumDueEl = document.getElementById('sum-total-due');
+    const sumAdvEl = document.getElementById('sum-total-advance');
 
-            if (!tbody) return;
-            tbody.innerHTML = '';
+    if (!tbody) return;
+    tbody.innerHTML = '';
 
-            let totalDeposit = 0;
-            let totalPurchase = 0;
-            let totalDue = 0;
-            let totalAdvance = 0;
-            let count = 0;
+    let totalDeposit = 0;
+    let totalPurchase = 0;
+    let totalDue = 0;
+    let totalAdvance = 0;
 
-            const sortedEntries = Object.entries(allPartiesData).sort((a, b) => {
-                const sA = parseFloat(a[1].serial);
-                const sB = parseFloat(b[1].serial);
-                if (!isNaN(sA) && !isNaN(sB)) return sA - sB;
-                return String(a[1].serial || '').localeCompare(String(b[1].serial || ''));
+    // ১. প্রথমে ফিল্টার অনুযায়ী ম্যাচিং এন্ট্রিগুলো বের করা
+    const filteredEntries = Object.entries(allPartiesData).filter(([key, data]) => {
+        const matchesOfficer = (selectedOfficer === 'ALL' || data.assignedOfficer === selectedOfficer);
+        const matchesSearch = !searchQuery ||
+            String(data.serial || '').toLowerCase().includes(searchQuery) ||
+            String(data.name || '').toLowerCase().includes(searchQuery) ||
+            String(data.phone || '').toLowerCase().includes(searchQuery) ||
+            String(data.assignedOfficer || '').toLowerCase().includes(searchQuery);
+        return matchesOfficer && matchesSearch;
+    });
+
+    // ২. ক্রমিক নং (serial) অনুযায়ী ছোট থেকে বড় সাজানো
+    filteredEntries.sort((a, b) => {
+        const sA = parseFloat(a[1].serial);
+        const sB = parseFloat(b[1].serial);
+        if (!isNaN(sA) && !isNaN(sB)) return sA - sB;
+        return String(a[1].serial || '').localeCompare(String(b[1].serial || ''));
+    });
+
+    // ৩. সাজানো তালিকার ওপর ১, ২, ৩... (বাংলায় ০১, ০২...) সিরিয়াল বসানো
+    filteredEntries.forEach(([key, data], index) => {
+        const count = index + 1;
+
+        let initDep = parseFloat(data.initDeposit !== undefined ? data.initDeposit : data.deposit) || 0;
+        let initPur = parseFloat(data.initPurchase !== undefined ? data.initPurchase : data.purchase) || 0;
+        let initDue = parseFloat(data.initDue !== undefined ? data.initDue : data.due) || 0;
+
+        let txnDep = 0;
+        let txnSale = 0;
+        if (data.transactions) {
+            Object.values(data.transactions).forEach(t => {
+                txnDep += parseFloat(t.deposit) || 0;
+                txnSale += parseFloat(t.sale) || 0;
             });
-
-            sortedEntries.forEach(([key, data]) => {
-                let initDep = parseFloat(data.initDeposit !== undefined ? data.initDeposit : data.deposit) || 0;
-                let initPur = parseFloat(data.initPurchase !== undefined ? data.initPurchase : data.purchase) || 0;
-                let initDue = parseFloat(data.initDue !== undefined ? data.initDue : data.due) || 0;
-
-                let txnDep = 0;
-                let txnSale = 0;
-                if (data.transactions) {
-                    Object.values(data.transactions).forEach(t => {
-                        txnDep += parseFloat(t.deposit) || 0;
-                        txnSale += parseFloat(t.sale) || 0;
-                    });
-                }
-
-                const finalDep = initDep + txnDep;
-                const finalPur = initPur + txnSale;
-                const netBalance = initDue + txnSale - txnDep;
-                const partyDue = netBalance > 0 ? netBalance : 0;
-                const partyAdvance = netBalance < 0 ? Math.abs(netBalance) : 0;
-
-                const matchesOfficer = (selectedOfficer === 'ALL' || data.assignedOfficer === selectedOfficer);
-                const matchesSearch = !searchQuery ||
-                    String(data.serial || '').toLowerCase().includes(searchQuery) ||
-                    String(data.name || '').toLowerCase().includes(searchQuery) ||
-                    String(data.phone || '').toLowerCase().includes(searchQuery) ||
-                    String(data.assignedOfficer || '').toLowerCase().includes(searchQuery);
-
-                if (matchesOfficer && matchesSearch) {
-                    count++;
-                    totalDeposit += finalDep;
-                    totalPurchase += finalPur;
-                    totalDue += partyDue;
-                    totalAdvance += partyAdvance;
-
-                    tbody.innerHTML += `
-                        <tr class="border-b hover:bg-gray-50">
-                            <td class="p-2.5 border">${data.serial || count}</td>
-                            <td class="p-2.5 border font-semibold text-emerald-800">${data.assignedOfficer || 'সাধারণ'}</td>
-                            <td class="p-2.5 border font-medium">${data.name || ''}</td>
-                            <td class="p-2.5 border">${data.phone || ''}</td>
-                            <td class="p-2.5 border text-emerald-600 font-semibold">৳ ${finalDep}</td>
-                            <td class="p-2.5 border text-blue-600 font-semibold">৳ ${finalPur}</td>
-                            <td class="p-2.5 border text-red-600 font-semibold">৳ ${partyDue}</td>
-                            <td class="p-2.5 border text-purple-600 font-semibold">৳ ${partyAdvance}</td>
-                            <td class="p-2.5 border text-center space-x-1 whitespace-nowrap">
-                                <button onclick="openDepositPanel('${key}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs hover:bg-emerald-700 font-semibold">জমা এন্ট্রি</button>
-                                <button onclick="openStatementPanel('${key}')" class="bg-blue-600 text-white px-2.5 py-1 rounded text-xs hover:bg-blue-700 font-semibold">স্টেটমেন্ট</button>
-                                <button onclick="editParty('${key}')" class="bg-amber-500 text-white px-2.5 py-1 rounded text-xs hover:bg-amber-600 font-semibold">এডিট</button>
-                                <button onclick="deleteParty('${key}')" class="bg-red-600 text-white px-2.5 py-1 rounded text-xs hover:bg-red-700 font-semibold">ডিলিট</button>
-                            </td>
-                        </tr>
-                    `;
-                }
-            });
-
-            if (tfoot) {
-                tfoot.innerHTML = `
-                    <tr class="bg-gray-100 border-t-2 border-gray-300">
-                        <td colspan="4" class="p-2.5 border text-right font-bold text-gray-800">সর্বমোট:</td>
-                        <td class="p-2.5 border text-emerald-700 font-bold">৳ ${totalDeposit}</td>
-                        <td class="p-2.5 border text-blue-700 font-bold">৳ ${totalPurchase}</td>
-                        <td class="p-2.5 border text-red-700 font-bold">৳ ${totalDue}</td>
-                        <td class="p-2.5 border text-purple-700 font-bold">৳ ${totalAdvance}</td>
-                        <td class="p-2.5 border"></td>
-                    </tr>
-                `;
-            }
-
-            if (sumDepEl) sumDepEl.innerText = `৳ ${totalDeposit}`;
-            if (sumPurEl) sumPurEl.innerText = `৳ ${totalPurchase}`;
-            if (sumDueEl) sumDueEl.innerText = `৳ ${totalDue}`;
-            if (sumAdvEl) sumAdvEl.innerText = `৳ ${totalAdvance}`;
         }
+
+        const finalDep = initDep + txnDep;
+        const finalPur = initPur + txnSale;
+        const netBalance = initDue + txnSale - txnDep;
+        const partyDue = netBalance > 0 ? netBalance : 0;
+        const partyAdvance = netBalance < 0 ? Math.abs(netBalance) : 0;
+
+        totalDeposit += finalDep;
+        totalPurchase += finalPur;
+        totalDue += partyDue;
+        totalAdvance += partyAdvance;
+
+        const bnSerial = String(count).padStart(2, '0').replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+
+        tbody.innerHTML += `
+            <tr class="border-b hover:bg-gray-50">
+                <td class="p-2.5 border font-semibold">${bnSerial}</td>
+                <td class="p-2.5 border font-semibold text-emerald-800">${data.assignedOfficer || 'সাধারণ'}</td>
+                <td class="p-2.5 border font-medium">${data.name || ''}</td>
+                <td class="p-2.5 border">${data.phone || ''}</td>
+                <td class="p-2.5 border text-emerald-600 font-semibold">৳ ${finalDep}</td>
+                <td class="p-2.5 border text-blue-600 font-semibold">৳ ${finalPur}</td>
+                <td class="p-2.5 border text-red-600 font-semibold">৳ ${partyDue}</td>
+                <td class="p-2.5 border text-purple-600 font-semibold">৳ ${partyAdvance}</td>
+                <td class="p-2.5 border text-center space-x-1 whitespace-nowrap">
+                    <button onclick="openDepositPanel('${key}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded text-xs hover:bg-emerald-700 font-semibold">জমা এন্ট্রি</button>
+                    <button onclick="openStatementPanel('${key}')" class="bg-blue-600 text-white px-2.5 py-1 rounded text-xs hover:bg-blue-700 font-semibold">স্টেটমেন্ট</button>
+                    <button onclick="editParty('${key}')" class="bg-amber-500 text-white px-2.5 py-1 rounded text-xs hover:bg-amber-600 font-semibold">এডিট</button>
+                    <button onclick="deleteParty('${key}')" class="bg-red-600 text-white px-2.5 py-1 rounded text-xs hover:bg-red-700 font-semibold">ডিলিট</button>
+                </td>
+            </tr>
+        `;
+    });
+
+    if (tfoot) {
+        tfoot.innerHTML = `
+            <tr class="bg-gray-100 border-t-2 border-gray-300">
+                <td colspan="4" class="p-2.5 border text-right font-bold text-gray-800">সর্বমোট:</td>
+                <td class="p-2.5 border text-emerald-700 font-bold">৳ ${totalDeposit}</td>
+                <td class="p-2.5 border text-blue-700 font-bold">৳ ${totalPurchase}</td>
+                <td class="p-2.5 border text-red-700 font-bold">৳ ${totalDue}</td>
+                <td class="p-2.5 border text-purple-700 font-bold">৳ ${totalAdvance}</td>
+                <td class="p-2.5 border"></td>
+            </tr>
+        `;
+    }
+
+    if (sumDepEl) sumDepEl.innerText = `৳ ${totalDeposit}`;
+    if (sumPurEl) sumPurEl.innerText = `৳ ${totalPurchase}`;
+    if (sumDueEl) sumDueEl.innerText = `৳ ${totalDue}`;
+    if (sumAdvEl) sumAdvEl.innerText = `৳ ${totalAdvance}`;
+}
 
         async function deleteParty(key) {
             const isConfirmed = await confirm("আপনি কি এই পার্টি ও এর সকল লেনদেন ডিলিট করতে চান?");
