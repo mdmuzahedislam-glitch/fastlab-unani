@@ -820,26 +820,36 @@
          return db.ref('fastlab_marketing_data/officer_notices/' + String(officerId).trim());
      }
 
-    function populateNoticeOfficerDropdown() {
+    let noticeOfficersRef = null;
+
+function populateNoticeOfficerDropdown() {
     const select = document.getElementById('notice-officer-select');
     if (!select) return;
 
-    const prevVal = select.value || 'ALL';
-    select.innerHTML = '<option value="ALL">সকল অফিসার (সাধারণ নোটিশ)</option>';
+    if (noticeOfficersRef) {
+        noticeOfficersRef.off('value');
+    }
+    noticeOfficersRef = db.ref('marketing_officers');
 
-    db.ref('marketing_officers').once('value', snap => {
+    noticeOfficersRef.on('value', snap => {
+        const prevVal = select.value || 'ALL';
+        select.innerHTML = '<option value="ALL">সকল অফিসার (সাধারণ নোটিশ)</option>';
+
         if (snap.exists()) {
             snap.forEach(child => {
                 const d = child.val() || {};
-                if (d.userId) {
+                const officerId = String(d.userId || child.key || '').trim();
+                if (officerId) {
                     const opt = document.createElement('option');
-                    opt.value = String(d.userId).trim();
-                    opt.textContent = `${d.name || d.userId} (${d.userId})`;
+                    opt.value = officerId;
+                    opt.textContent = `${d.name || officerId} (${officerId})`;
                     select.appendChild(opt);
                 }
             });
         }
-        select.value = prevVal;
+
+        const hasPrev = Array.from(select.options).some(o => o.value === prevVal);
+        select.value = hasPrev ? prevVal : 'ALL';
         loadNoticesAndAdvices();
     });
 }
