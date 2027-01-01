@@ -810,17 +810,17 @@
             }
         }
 
-       // নোটিশ সংরক্ষণ ও লোড করা (সাধারণ + অফিসার-ভিত্তিক)
-          let activeNoticeRef = null;
+        // নোটিশ সংরক্ষণ ও লোড করা (সাধারণ + অফিসার-ভিত্তিক)
+let activeNoticeRef = null;
+let noticeOfficersRef = null;
 
-          function getNoticeRef(officerId) {
-          if (!officerId || officerId === 'ALL') {
-          return db.ref('fastlab_marketing_data/notices');
-        }
-         return db.ref('fastlab_marketing_data/officer_notices/' + String(officerId).trim());
-     }
-
-    let noticeOfficersRef = null;
+function getNoticeRef(officerId) {
+    const cleanId = String(officerId || '').trim();
+    if (!cleanId || cleanId === 'ALL') {
+        return db.ref('fastlab_marketing_data/notices');
+    }
+    return db.ref('fastlab_marketing_data/officer_notices/' + cleanId);
+}
 
 function populateNoticeOfficerDropdown() {
     const select = document.getElementById('notice-officer-select');
@@ -835,30 +835,43 @@ function populateNoticeOfficerDropdown() {
         const prevVal = select.value || 'ALL';
         select.innerHTML = '<option value="ALL">সকল অফিসার (সাধারণ নোটিশ)</option>';
 
+        const officers = [];
         if (snap.exists()) {
             snap.forEach(child => {
                 const d = child.val() || {};
                 const officerId = String(d.userId || child.key || '').trim();
                 if (officerId) {
-                    const opt = document.createElement('option');
-                    opt.value = officerId;
-                    opt.textContent = `${d.name || officerId} (${officerId})`;
-                    select.appendChild(opt);
+                    officers.push({
+                        id: officerId,
+                        name: String(d.name || officerId).trim()
+                    });
                 }
             });
         }
 
+        officers.sort((a, b) => a.name.localeCompare(b.name, 'bn'));
+
+        officers.forEach(({ id, name }) => {
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = `${name} (${id})`;
+            select.appendChild(opt);
+        });
+
         const hasPrev = Array.from(select.options).some(o => o.value === prevVal);
         select.value = hasPrev ? prevVal : 'ALL';
+        loadNoticesAndAdvices();
+    }, err => {
+        console.error('অফিসার লিস্ট লোড করা যায়নি:', err);
         loadNoticesAndAdvices();
     });
 }
 
 function saveNotices() {
     const officerId = document.getElementById('notice-officer-select')?.value || 'ALL';
-    const n1 = document.getElementById('notice-1').value.trim();
-    const n2 = document.getElementById('notice-2').value.trim();
-    const n3 = document.getElementById('notice-3').value.trim();
+    const n1 = (document.getElementById('notice-1')?.value || '').trim();
+    const n2 = (document.getElementById('notice-2')?.value || '').trim();
+    const n3 = (document.getElementById('notice-3')?.value || '').trim();
 
     getNoticeRef(officerId).set({ n1, n2, n3 })
         .then(() => {
@@ -880,11 +893,23 @@ function loadNoticesAndAdvices() {
 
     noticeRef.on('value', snap => {
         const d = snap.val() || {};
-        if (document.getElementById('notice-1')) document.getElementById('notice-1').value = d.n1 || '';
-        if (document.getElementById('notice-2')) document.getElementById('notice-2').value = d.n2 || '';
-        if (document.getElementById('notice-3')) document.getElementById('notice-3').value = d.n3 || '';
+        const n1El = document.getElementById('notice-1');
+        const n2El = document.getElementById('notice-2');
+        const n3El = document.getElementById('notice-3');
+
+        if (n1El) n1El.value = d.n1 || '';
+        if (n2El) n2El.value = d.n2 || '';
+        if (n3El) n3El.value = d.n3 || '';
+    }, err => {
+        console.error('নোটিশ লোড করা যায়নি:', err);
     });
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (typeof db !== 'undefined') {
+        populateNoticeOfficerDropdown();
+    }
+});
 
         // প্রিন্ট ও এক্সেল ফাংশনসমূহ
         function printPartyList() {
